@@ -3,6 +3,9 @@ import {
   loginWithPassword,
   resendOtp,
   verifyOtp,
+  forgotPassword,
+  resetPassword,
+  changePassword,
   getCurrentUser,
   listUsers,
   createUserByAdmin,
@@ -16,6 +19,9 @@ const router = Router();
 router.post('/login', loginWithPassword);
 router.post('/resend-otp', resendOtp);
 router.post('/verify-otp', verifyOtp);
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
+router.post('/change-password', authenticate, changePassword);
 router.get('/me', authenticate, getCurrentUser);
 router
   .route('/users')

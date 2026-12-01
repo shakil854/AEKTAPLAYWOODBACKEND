@@ -393,3 +393,110 @@ export const updateUserStatus = asyncHandler(async (req, res) => {
     )
   );
 });
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const identifier = String(req.body.identifier || '').trim();
+  if (!identifier) {
+    throw new ApiError(400, 'Please enter your mobile number or email.');
+  }
+
+  const normalizedEmail = identifier.toLowerCase();
+  const user = await User.findOne({
+    where: {
+      [Op.or]: [{ email: normalizedEmail }, { phone: identifier }],
+    },
+  });
+
+  if (!user) {
+    throw new ApiError(404, 'No account found with this mobile number or email.');
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(403, 'This account is disabled. Contact admin.');
+  }
+
+  const mailResult = await issueAndSendOtp(user.email);
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        email: user.email,
+        maskedEmail: maskEmail(user.email),
+        deliveryMode: mailResult.mode,
+        expiresInMinutes: OTP_EXPIRY_MINUTES,
+      },
+      mailResult.delivered
+        ? `Password reset OTP sent to ${maskEmail(user.email)}.`
+        : `Reset OTP generated for ${maskEmail(user.email)} (check backend console in dev mode).`
+    )
+  );
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const otp = String(req.body.otp || '').trim();
+  const newPassword = String(req.body.newPassword || '');
+
+  if (!email || !EMAIL_REGEX.test(email)) {
+    throw new ApiError(400, 'Valid email is required.');
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    throw new ApiError(400, 'Please enter a valid 6-digit OTP.');
+  }
+  if (newPassword.length < 4) {
+    throw new ApiError(400, 'New password must be at least 4 characters.');
+  }
+
+  const record = await OtpCode.findOne({
+    where: {
+      email,
+      used: false,
+      expiresAt: { [Op.gt]: new Date() },
+    },
+    order: [['id', 'DESC']],
+  });
+
+  if (!record || record.codeHash !== hashOtp(otp)) {
+    throw new ApiError(401, 'Invalid or expired OTP.');
+  }
+
+  const user = await User.findOne({ where: { email } });
+  if (!user || !user.isActive) {
+    throw new ApiError(403, 'Account not found or inactive.');
+  }
+
+  record.used = true;
+  await record.save();
+
+  user.passwordHash = hashPassword(newPassword);
+  await user.save();
+
+  res.status(200).json(new ApiResponse(200, null, 'Password reset successful. Please login.'));
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const currentPassword = String(req.body.currentPassword || '');
+  const newPassword = String(req.body.newPassword || '');
+
+  if (!currentPassword) {
+    throw new ApiError(400, 'Please enter your current password.');
+  }
+  if (newPassword.length < 4) {
+    throw new ApiError(400, 'New password must be at least 4 characters.');
+  }
+
+  const user = await User.findByPk(req.user.id);
+  if (!user || !user.isActive) {
+    throw new ApiError(404, 'User not found.');
+  }
+
+  if (!user.passwordHash || !verifyPassword(currentPassword, user.passwordHash)) {
+    throw new ApiError(401, 'Current password is incorrect.');
+  }
+
+  user.passwordHash = hashPassword(newPassword);
+  await user.save();
+
+  res.status(200).json(new ApiResponse(200, null, 'Password changed successfully.'));
+});
