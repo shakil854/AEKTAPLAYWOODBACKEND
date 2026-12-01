@@ -1,0 +1,27 @@
+import { Router } from 'express';
+import {
+  loginWithPassword,
+  resendOtp,
+  verifyOtp,
+  getCurrentUser,
+  listUsers,
+  createUserByAdmin,
+  updateUserRole,
+  updateUserStatus,
+} from '../controllers/auth.controller.js';
+import { authenticate, authorize } from '../middlewares/auth.middleware.js';
+
+const router = Router();
+
+router.post('/login', loginWithPassword);
+router.post('/resend-otp', resendOtp);
+router.post('/verify-otp', verifyOtp);
+router.get('/me', authenticate, getCurrentUser);
+router
+  .route('/users')
+  .get(authenticate, authorize('admin'), listUsers)
+  .post(authenticate, authorize('admin'), createUserByAdmin);
+router.patch('/users/:id/role', authenticate, authorize('admin'), updateUserRole);
+router.patch('/users/:id/status', authenticate, authorize('admin'), updateUserStatus);
+
+export default router;

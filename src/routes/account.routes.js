@@ -7,13 +7,16 @@ import {
   deleteTransaction,
   deleteAccount,
 } from '../controllers/account.controller.js';
+import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
+router.use(authenticate);
+
 router.route('/').get(listAccounts).post(createAccount);
-router.route('/:id').get(getAccountById).delete(deleteAccount);
+router.route('/:id').get(getAccountById).delete(authorize('admin'), deleteAccount);
 router.route('/:id/transactions').post(addTransaction);
-router.route('/:id/transactions/:txId').delete(deleteTransaction);
+router.route('/:id/transactions/:txId').delete(authorize('admin'), deleteTransaction);
 
 export default router;
 
