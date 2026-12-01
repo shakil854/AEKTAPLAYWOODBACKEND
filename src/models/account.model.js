@@ -28,6 +28,10 @@ const Account = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    dueDate: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
+    },
   },
   {
     tableName: 'accounts',

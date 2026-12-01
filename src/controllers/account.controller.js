@@ -32,6 +32,15 @@ function formatAccountWithSummary(account) {
   const transactions = plain.transactions || [];
   const totals = computeTotals(transactions);
   const lastTx = transactions[0] || null;
+  const today = new Date().toISOString().slice(0, 10);
+  const dueDate = plain.dueDate || null;
+  const isOverdue = Boolean(dueDate && totals.balance > 0 && dueDate < today);
+  let daysOverdue = 0;
+
+  if (isOverdue) {
+    const diffMs = new Date(today).getTime() - new Date(dueDate).getTime();
+    daysOverdue = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+  }
 
   return {
     id: plain.id,
@@ -39,6 +48,9 @@ function formatAccountWithSummary(account) {
     phone: plain.phone || '',
     address: plain.address || '',
     notes: plain.notes || '',
+    dueDate,
+    isOverdue,
+    daysOverdue,
     createdAt: plain.createdAt,
     updatedAt: plain.updatedAt,
     ...totals,
@@ -76,16 +88,26 @@ export const listAccounts = asyncHandler(async (req, res) => {
     order: [['updatedAt', 'DESC']],
   });
 
-  const formatted = accounts.map(formatAccountWithSummary);
+  const formatted = accounts.map(formatAccountWithSummary).sort((a, b) => {
+    if (a.isOverdue !== b.isOverdue) {
+      return a.isOverdue ? -1 : 1;
+    }
+    if (a.isOverdue && b.isOverdue) {
+      return b.daysOverdue - a.daysOverdue;
+    }
+    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  });
+
   const summary = formatted.reduce(
     (acc, item) => {
       acc.totalAccounts += 1;
       acc.totalUdhar += item.totalUdhar;
       acc.totalJama += item.totalJama;
       acc.netReceivable += item.balance;
+      if (item.isOverdue) acc.overdueCount += 1;
       return acc;
     },
-    { totalAccounts: 0, totalUdhar: 0, totalJama: 0, netReceivable: 0 }
+    { totalAccounts: 0, totalUdhar: 0, totalJama: 0, netReceivable: 0, overdueCount: 0 }
   );
 
   summary.totalUdhar = Number(summary.totalUdhar.toFixed(2));
@@ -116,12 +138,21 @@ export const getAccountById = asyncHandler(async (req, res) => {
 
   const plain = account.get({ plain: true });
   const totals = computeTotals(plain.transactions);
+  const today = new Date().toISOString().slice(0, 10);
+  const dueDate = plain.dueDate || null;
+  const isOverdue = Boolean(dueDate && totals.balance > 0 && dueDate < today);
+  const daysOverdue = isOverdue
+    ? Math.max(1, Math.floor((new Date(today).getTime() - new Date(dueDate).getTime()) / 86400000))
+    : 0;
 
   res.status(200).json(
     new ApiResponse(
       200,
       {
         ...plain,
+        dueDate,
+        isOverdue,
+        daysOverdue,
         ...totals,
       },
       'Account details fetched'
@@ -134,6 +165,7 @@ export const createAccount = asyncHandler(async (req, res) => {
   const phone = (req.body.phone || '').trim() || null;
   const address = (req.body.address || '').trim() || null;
   const notes = (req.body.notes || '').trim() || null;
+  const dueDate = req.body.dueDate || null;
   const openingUdhar = Number(req.body.openingUdhar || 0);
   const openingNote = (req.body.openingNote || '').trim() || 'Opening Udhar';
 
@@ -147,7 +179,7 @@ export const createAccount = asyncHandler(async (req, res) => {
 
   const created = await sequelize.transaction(async (t) => {
     const account = await Account.create(
-      { name, phone, address, notes },
+      { name, phone, address, notes, dueDate },
       { transaction: t }
     );
 
@@ -203,6 +235,11 @@ export const addTransaction = asyncHandler(async (req, res) => {
     transactionDate,
   });
 
+  if (type === 'UDHAR' && req.body.dueDate !== undefined) {
+    account.dueDate = req.body.dueDate || null;
+    await account.save();
+  }
+
   res
     .status(201)
     .json(
@@ -225,6 +262,33 @@ export const deleteTransaction = asyncHandler(async (req, res) => {
 
   await tx.destroy();
   res.status(200).json(new ApiResponse(200, null, 'Transaction deleted'));
+});
+
+export const updateAccount = asyncHandler(async (req, res) => {
+  const account = await Account.findByPk(req.params.id);
+  if (!account) {
+    throw new ApiError(404, 'Account not found');
+  }
+
+  if (req.body.name !== undefined) {
+    const name = String(req.body.name || '').trim();
+    if (!name) throw new ApiError(400, 'Customer / party name is required');
+    account.name = name;
+  }
+  if (req.body.phone !== undefined) account.phone = (req.body.phone || '').trim() || null;
+  if (req.body.address !== undefined) account.address = (req.body.address || '').trim() || null;
+  if (req.body.notes !== undefined) account.notes = (req.body.notes || '').trim() || null;
+  if (req.body.dueDate !== undefined) account.dueDate = req.body.dueDate || null;
+
+  await account.save();
+
+  const fullAccount = await Account.findByPk(account.id, {
+    include: [{ model: AccountTransaction, as: 'transactions' }],
+  });
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, formatAccountWithSummary(fullAccount), 'Account updated'));
 });
 
 export const deleteAccount = asyncHandler(async (req, res) => {

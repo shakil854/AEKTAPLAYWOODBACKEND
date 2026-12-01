@@ -3,6 +3,7 @@ import {
   listAccounts,
   getAccountById,
   createAccount,
+  updateAccount,
   addTransaction,
   deleteTransaction,
   deleteAccount,
@@ -14,7 +15,11 @@ const router = Router();
 router.use(authenticate);
 
 router.route('/').get(listAccounts).post(createAccount);
-router.route('/:id').get(getAccountById).delete(authorize('admin'), deleteAccount);
+router
+  .route('/:id')
+  .get(getAccountById)
+  .patch(updateAccount)
+  .delete(authorize('admin'), deleteAccount);
 router.route('/:id/transactions').post(addTransaction);
 router.route('/:id/transactions/:txId').delete(authorize('admin'), deleteTransaction);
 
