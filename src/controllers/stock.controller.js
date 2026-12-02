@@ -121,6 +121,19 @@ export const createCategory = asyncHandler(async (req, res) => {
   res.status(201).json(new ApiResponse(201, created, 'Category created'));
 });
 
+export const deleteCategory = asyncHandler(async (req, res) => {
+  const category = await ItemCategory.findByPk(req.params.categoryId);
+  if (!category) {
+    throw new ApiError(404, 'Category not found');
+  }
+  if (category.slug === 'ply') {
+    throw new ApiError(400, 'Default Ply category cannot be deleted');
+  }
+
+  await category.destroy();
+  res.status(200).json(new ApiResponse(200, null, 'Category deleted'));
+});
+
 export const getCategoryItems = asyncHandler(async (req, res) => {
   const category = await ItemCategory.findByPk(req.params.categoryId);
   if (!category) {

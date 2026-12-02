@@ -3,6 +3,7 @@ import {
   listCategories,
   getStockOverview,
   createCategory,
+  deleteCategory,
   getCategoryItems,
   createVariant,
   updateVariant,
@@ -18,6 +19,7 @@ router.use(authenticate);
 
 router.get('/overview', getStockOverview);
 router.route('/categories').get(listCategories).post(createCategory);
+router.delete('/categories/:categoryId', authorize('admin'), deleteCategory);
 router.get('/categories/:categoryId/items', getCategoryItems);
 
 router.post('/categories/:categoryId/variants', createVariant);
