@@ -3,6 +3,13 @@ import Account from './account.model.js';
 import AccountTransaction from './accountTransaction.model.js';
 import User from './user.model.js';
 import OtpCode from './otpCode.model.js';
+import PlyThickness from './plyThickness.model.js';
+import PlySize from './plySize.model.js';
+import PlyStock from './plyStock.model.js';
+import PlyItem from './plyItem.model.js';
+import ItemCategory from './itemCategory.model.js';
+import CategoryVariant from './categoryVariant.model.js';
+import CategorySize from './categorySize.model.js';
 
 Account.hasMany(AccountTransaction, {
   foreignKey: 'accountId',
@@ -15,12 +22,63 @@ AccountTransaction.belongsTo(Account, {
   as: 'account',
 });
 
+PlyThickness.hasMany(PlyStock, {
+  foreignKey: 'thicknessId',
+  as: 'stocks',
+  onDelete: 'CASCADE',
+});
+
+PlyStock.belongsTo(PlyThickness, {
+  foreignKey: 'thicknessId',
+  as: 'thickness',
+});
+
+PlySize.hasMany(PlyStock, {
+  foreignKey: 'sizeId',
+  as: 'stocks',
+  onDelete: 'CASCADE',
+});
+
+PlyStock.belongsTo(PlySize, {
+  foreignKey: 'sizeId',
+  as: 'size',
+});
+
+ItemCategory.hasMany(CategoryVariant, {
+  foreignKey: 'categoryId',
+  as: 'variants',
+  onDelete: 'CASCADE',
+});
+
+CategoryVariant.belongsTo(ItemCategory, {
+  foreignKey: 'categoryId',
+  as: 'category',
+});
+
+ItemCategory.hasMany(CategorySize, {
+  foreignKey: 'categoryId',
+  as: 'sizes',
+  onDelete: 'CASCADE',
+});
+
+CategorySize.belongsTo(ItemCategory, {
+  foreignKey: 'categoryId',
+  as: 'category',
+});
+
 const db = {
   sequelize,
   Account,
   AccountTransaction,
   User,
   OtpCode,
+  PlyThickness,
+  PlySize,
+  PlyStock,
+  PlyItem,
+  ItemCategory,
+  CategoryVariant,
+  CategorySize,
 };
 
 export default db;

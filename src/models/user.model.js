@@ -16,7 +16,6 @@ const User = sequelize.define(
     email: {
       type: DataTypes.STRING(180),
       allowNull: false,
-      unique: true,
       validate: {
         isEmail: { msg: 'Please provide a valid email address' },
       },
@@ -24,7 +23,6 @@ const User = sequelize.define(
     phone: {
       type: DataTypes.STRING(20),
       allowNull: true,
-      unique: true,
     },
     passwordHash: {
       type: DataTypes.STRING(255),
@@ -47,6 +45,10 @@ const User = sequelize.define(
   },
   {
     tableName: 'users',
+    indexes: [
+      { unique: true, name: 'email', fields: ['email'] },
+      { unique: true, name: 'phone', fields: ['phone'] },
+    ],
   }
 );
 
