@@ -18,6 +18,7 @@ async function ensureDefaultPlyCategory() {
   if (!ply) {
     ply = await ItemCategory.create({
       name: 'Ply',
+      gujaratiName: 'પ્લાય',
       slug: 'ply',
       layoutType: 'PLY_TABLE',
       leftColLabel: 'Thickness & S.F. Bhav',
@@ -52,6 +53,9 @@ async function ensureDefaultPlyCategory() {
         }))
       );
     }
+  } else if (!ply.gujaratiName) {
+    ply.gujaratiName = 'પ્લાય';
+    await ply.save();
   }
   return ply;
 }
@@ -68,6 +72,7 @@ export const listCategories = asyncHandler(async (_req, res) => {
 
 export const createCategory = asyncHandler(async (req, res) => {
   const name = String(req.body.name || '').trim();
+  const gujaratiName = String(req.body.gujaratiName || '').trim() || null;
   const layoutType = String(req.body.layoutType || 'CUSTOM').trim() || 'CUSTOM';
   const leftColLabel = String(req.body.leftColLabel || '').trim() || 'Thickness & S.F. Bhav';
   const rightColLabel = String(req.body.rightColLabel || '').trim() || 'Size (Feet)';
@@ -88,6 +93,7 @@ export const createCategory = asyncHandler(async (req, res) => {
 
   const created = await ItemCategory.create({
     name,
+    gujaratiName,
     slug,
     layoutType,
     leftColLabel,

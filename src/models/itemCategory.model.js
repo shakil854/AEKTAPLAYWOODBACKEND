@@ -13,6 +13,10 @@ const ItemCategory = sequelize.define(
       type: DataTypes.STRING(80),
       allowNull: false,
     },
+    gujaratiName: {
+      type: DataTypes.STRING(80),
+      allowNull: true,
+    },
     slug: {
       type: DataTypes.STRING(90),
       allowNull: false,
