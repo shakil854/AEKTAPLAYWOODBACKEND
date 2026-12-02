@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   listCategories,
+  getStockOverview,
   createCategory,
   getCategoryItems,
   createVariant,
@@ -15,6 +16,7 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get('/overview', getStockOverview);
 router.route('/categories').get(listCategories).post(createCategory);
 router.get('/categories/:categoryId/items', getCategoryItems);
 

@@ -70,6 +70,24 @@ export const listCategories = asyncHandler(async (_req, res) => {
   res.status(200).json(new ApiResponse(200, categories, 'Categories fetched'));
 });
 
+export const getStockOverview = asyncHandler(async (_req, res) => {
+  await ensureDefaultPlyCategory();
+
+  const categories = await ItemCategory.findAll({
+    include: [
+      { model: CategoryVariant, as: 'variants' },
+      { model: CategorySize, as: 'sizes' },
+    ],
+    order: [
+      ['id', 'ASC'],
+      [{ model: CategoryVariant, as: 'variants' }, 'id', 'ASC'],
+      [{ model: CategorySize, as: 'sizes' }, 'sqFt', 'DESC'],
+    ],
+  });
+
+  res.status(200).json(new ApiResponse(200, categories, 'Stock overview fetched'));
+});
+
 export const createCategory = asyncHandler(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const gujaratiName = String(req.body.gujaratiName || '').trim() || null;
