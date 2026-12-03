@@ -614,6 +614,76 @@ async function ensureDefaultCategories() {
     }
   }
 
+  let aluminiumBariFrame = await ItemCategory.findOne({
+    where: { slug: 'aluminium-bari-frame' },
+  });
+  if (!aluminiumBariFrame) {
+    aluminiumBariFrame = await ItemCategory.create({
+      name: 'Aluminium Bari Frame (Aakho Glass)',
+      gujaratiName: 'એલ્યુમીનીયમ બારી ફ્રેમ',
+      slug: 'aluminium-bari-frame',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Inch) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    await CategoryVariant.bulkCreate(
+      bariSizes.map((name) => ({
+        categoryId: aluminiumBariFrame.id,
+        name,
+        rate: 0,
+        rateUnit: 'pis',
+      }))
+    );
+  }
+
+  const mijagraSizes = [
+    '75×10×6',
+    '75×10×12',
+    '75×10×18',
+    '75×10×25',
+    '75×18×6',
+    '75×18×12',
+    '75×18×19',
+    '75×18×25',
+  ];
+
+  const mijagraCategories = [
+    {
+      name: 'L-Mijagra',
+      gujaratiName: 'L-મીજાગરા',
+      slug: 'l-mijagra',
+    },
+    {
+      name: 'W-Mijagra',
+      gujaratiName: 'W-મીજાગરા',
+      slug: 'w-mijagra',
+    },
+  ];
+
+  for (const catDef of mijagraCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        ...catDef,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Size & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      await CategoryVariant.bulkCreate(
+        mijagraSizes.map((name) => ({
+          categoryId: existingCat.id,
+          name,
+          rate: 0,
+          rateUnit: 'pis',
+        }))
+      );
+    }
+  }
+
   return ply;
 }
 
