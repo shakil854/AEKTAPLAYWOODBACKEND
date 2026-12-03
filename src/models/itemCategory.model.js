@@ -26,6 +26,11 @@ const ItemCategory = sequelize.define(
       allowNull: false,
       defaultValue: 'PLY_TABLE',
     },
+    sizeUnit: {
+      type: DataTypes.ENUM('ft', 'in'),
+      allowNull: false,
+      defaultValue: 'ft',
+    },
     leftColLabel: {
       type: DataTypes.STRING(80),
       allowNull: false,

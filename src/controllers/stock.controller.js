@@ -13,7 +13,7 @@ function toSlug(name) {
     .replace(/^-+|-+$/g, '');
 }
 
-async function ensureDefaultPlyCategory() {
+async function ensureDefaultCategories() {
   let ply = await ItemCategory.findOne({ where: { slug: 'ply' } });
   if (!ply) {
     ply = await ItemCategory.create({
@@ -57,11 +57,84 @@ async function ensureDefaultPlyCategory() {
     ply.gujaratiName = 'પ્લાય';
     await ply.save();
   }
+
+  let blockBoard = await ItemCategory.findOne({ where: { slug: 'block-board' } });
+  if (!blockBoard) {
+    blockBoard = await ItemCategory.create({
+      name: 'Block Board',
+      gujaratiName: 'બ્લોક બોર્ડ',
+      slug: 'block-board',
+      layoutType: 'PLY_TABLE',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: blockBoard.id, name: '19 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: blockBoard.id, name: '25 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+
+    const defaultBoardSizes = [
+      [8, 4],
+      [8, 3],
+      [7, 4],
+      [7, 3],
+      [6, 4],
+      [6, 3],
+    ];
+    await CategorySize.bulkCreate(
+      defaultBoardSizes.map(([l, w]) => ({
+        categoryId: blockBoard.id,
+        label: `${l} × ${w} ft`,
+        lengthFt: l,
+        widthFt: w,
+        sqFt: l * w,
+      }))
+    );
+  }
+
+  let flushDoor = await ItemCategory.findOne({ where: { slug: 'flush-door' } });
+  if (!flushDoor) {
+    flushDoor = await ItemCategory.create({
+      name: 'Flush Door',
+      gujaratiName: 'ફ્લશ ડોર',
+      slug: 'flush-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Inch)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: flushDoor.id, name: '25 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: flushDoor.id, name: '30 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: flushDoor.id, name: '35 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+
+    const doorWidths = [24, 27, 33, 36, 39, 42, 48];
+    const doorHeights = [72, 75, 78, 81, 84];
+    const defaultDoorSizes = [];
+    for (const w of doorWidths) {
+      for (const h of doorHeights) {
+        defaultDoorSizes.push([w, h]);
+      }
+    }
+    await CategorySize.bulkCreate(
+      defaultDoorSizes.map(([l, w]) => ({
+        categoryId: flushDoor.id,
+        label: `${l} × ${w} in`,
+        lengthFt: l,
+        widthFt: w,
+        sqFt: Number(((l * w) / 144).toFixed(2)),
+      }))
+    );
+  }
+
   return ply;
 }
 
 export const listCategories = asyncHandler(async (_req, res) => {
-  await ensureDefaultPlyCategory();
+  await ensureDefaultCategories();
 
   const categories = await ItemCategory.findAll({
     order: [['id', 'ASC']],
@@ -71,7 +144,7 @@ export const listCategories = asyncHandler(async (_req, res) => {
 });
 
 export const getStockOverview = asyncHandler(async (_req, res) => {
-  await ensureDefaultPlyCategory();
+  await ensureDefaultCategories();
 
   const categories = await ItemCategory.findAll({
     include: [
@@ -92,8 +165,11 @@ export const createCategory = asyncHandler(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const gujaratiName = String(req.body.gujaratiName || '').trim() || null;
   const layoutType = String(req.body.layoutType || 'CUSTOM').trim() || 'CUSTOM';
+  const sizeUnit = req.body.sizeUnit === 'in' ? 'in' : 'ft';
   const leftColLabel = String(req.body.leftColLabel || '').trim() || 'Thickness & S.F. Bhav';
-  const rightColLabel = String(req.body.rightColLabel || '').trim() || 'Size (Feet)';
+  const rightColLabel =
+    String(req.body.rightColLabel || '').trim() ||
+    (sizeUnit === 'in' ? 'Size (Inch)' : 'Size (Feet)');
 
   if (!name) {
     throw new ApiError(400, 'Category name is required');
@@ -114,6 +190,7 @@ export const createCategory = asyncHandler(async (req, res) => {
     gujaratiName,
     slug,
     layoutType,
+    sizeUnit,
     leftColLabel,
     rightColLabel,
   });
@@ -233,11 +310,16 @@ export const createSize = asyncHandler(async (req, res) => {
   const widthFt = Number(req.body.widthFt);
 
   if (Number.isNaN(lengthFt) || lengthFt <= 0 || Number.isNaN(widthFt) || widthFt <= 0) {
-    throw new ApiError(400, 'Length and width in feet must be greater than 0');
+    throw new ApiError(400, 'Length and width must be greater than 0');
   }
 
-  const sqFt = Number((lengthFt * widthFt).toFixed(2));
-  const label = String(req.body.label || '').trim() || `${lengthFt} × ${widthFt} ft`;
+  const isInch = category.sizeUnit === 'in';
+  const sqFt = isInch
+    ? Number(((lengthFt * widthFt) / 144).toFixed(2))
+    : Number((lengthFt * widthFt).toFixed(2));
+  const label =
+    String(req.body.label || '').trim() ||
+    `${lengthFt} × ${widthFt} ${isInch ? 'in' : 'ft'}`;
 
   const created = await CategorySize.create({
     categoryId: category.id,
