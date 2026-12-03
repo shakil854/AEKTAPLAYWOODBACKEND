@@ -130,6 +130,34 @@ async function ensureDefaultCategories() {
     );
   }
 
+  let offWhiteLaminate = await ItemCategory.findOne({ where: { slug: 'off-white-laminate' } });
+  if (!offWhiteLaminate) {
+    offWhiteLaminate = await ItemCategory.create({
+      name: 'Off White Laminate',
+      gujaratiName: 'ઓફ વ્હાઇટ લેમીનેટ',
+      slug: 'off-white-laminate',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & Pis Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: offWhiteLaminate.id, name: '7×2', rate: 0, rateUnit: 'pis' },
+      { categoryId: offWhiteLaminate.id, name: '8×2', rate: 0, rateUnit: 'pis' },
+      { categoryId: offWhiteLaminate.id, name: '9×2', rate: 0, rateUnit: 'pis' },
+      { categoryId: offWhiteLaminate.id, name: '1 mm', rate: 0, rateUnit: 'pis' },
+    ]);
+
+    await CategorySize.create({
+      categoryId: offWhiteLaminate.id,
+      label: '8 × 4 ft',
+      lengthFt: 8,
+      widthFt: 4,
+      sqFt: 32,
+    });
+  }
+
   return ply;
 }
 
