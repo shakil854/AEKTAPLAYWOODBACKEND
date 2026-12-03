@@ -360,6 +360,130 @@ async function ensureDefaultCategories() {
     });
   }
 
+  let cementSheetDoor = await ItemCategory.findOne({ where: { slug: 'cement-sheet-door' } });
+  if (!cementSheetDoor) {
+    cementSheetDoor = await ItemCategory.create({
+      name: 'Cement Sheet Door',
+      gujaratiName: 'સીમેન્ટ Sheet Door',
+      slug: 'cement-sheet-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Thickness & Pis Bhav',
+      rightColLabel: 'Size (Inch)',
+    });
+
+    await CategoryVariant.create({
+      categoryId: cementSheetDoor.id,
+      name: '26 mm',
+      rate: 0,
+      rateUnit: 'pis',
+    });
+
+    const csdSizes = [
+      [48, 78],
+      [37, 78],
+      [31, 78],
+      [25, 78],
+    ];
+    await CategorySize.bulkCreate(
+      csdSizes.map(([l, w]) => ({
+        categoryId: cementSheetDoor.id,
+        label: `${l} × ${w} in`,
+        lengthFt: l,
+        widthFt: w,
+        sqFt: Number(((l * w) / 144).toFixed(2)),
+      }))
+    );
+  }
+
+  let cementSheetWooden = await ItemCategory.findOne({
+    where: { slug: 'cement-sheet-wooden' },
+  });
+  if (!cementSheetWooden) {
+    cementSheetWooden = await ItemCategory.create({
+      name: 'Cement Sheet Wooden',
+      gujaratiName: 'સીમેન્ટ Sheet Wooden',
+      slug: 'cement-sheet-wooden',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.create({
+      categoryId: cementSheetWooden.id,
+      name: '27 mm',
+      rate: 0,
+      rateUnit: 'sf',
+    });
+
+    await CategorySize.bulkCreate([
+      { categoryId: cementSheetWooden.id, label: '8 × 4 ft', lengthFt: 8, widthFt: 4, sqFt: 32 },
+      {
+        categoryId: cementSheetWooden.id,
+        label: '4 × 6.5 ft',
+        lengthFt: 4,
+        widthFt: 6.5,
+        sqFt: 26,
+      },
+    ]);
+  }
+
+  let laminateDoor = await ItemCategory.findOne({ where: { slug: 'laminate-door' } });
+  if (!laminateDoor) {
+    laminateDoor = await ItemCategory.create({
+      name: 'Laminate Door',
+      gujaratiName: 'લેમીનેટ Door',
+      slug: 'laminate-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Inch)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: laminateDoor.id, name: '30 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: laminateDoor.id, name: '35 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+  }
+
+  let laminationDoor = await ItemCategory.findOne({ where: { slug: 'lamination-door' } });
+  if (!laminationDoor) {
+    laminationDoor = await ItemCategory.create({
+      name: 'Lamination Door',
+      gujaratiName: 'લેમીનેશન Door',
+      slug: 'lamination-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Inch)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: laminationDoor.id, name: '30 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: laminationDoor.id, name: '35 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+  }
+
+  let aluminiumDoor = await ItemCategory.findOne({ where: { slug: 'aluminium-door' } });
+  if (!aluminiumDoor) {
+    aluminiumDoor = await ItemCategory.create({
+      name: 'Aluminium Door',
+      gujaratiName: 'એલ્યુમીનીયમ Door',
+      slug: 'aluminium-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Inch) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: aluminiumDoor.id, name: '30 × 75 in', rate: 0, rateUnit: 'pis' },
+      { categoryId: aluminiumDoor.id, name: '27 × 75 in', rate: 0, rateUnit: 'pis' },
+      { categoryId: aluminiumDoor.id, name: '25 × 75 in', rate: 0, rateUnit: 'pis' },
+    ]);
+  }
+
   return ply;
 }
 
