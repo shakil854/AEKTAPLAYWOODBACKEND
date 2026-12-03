@@ -484,6 +484,136 @@ async function ensureDefaultCategories() {
     ]);
   }
 
+  let cFiberDoor = await ItemCategory.findOne({ where: { slug: 'c-fiber-door' } });
+  if (!cFiberDoor) {
+    cFiberDoor = await ItemCategory.create({
+      name: 'C. Fiber Door',
+      slug: 'c-fiber-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Inch) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: cFiberDoor.id, name: '31 × 78 in', rate: 0, rateUnit: 'pis' },
+      { categoryId: cFiberDoor.id, name: '25 × 78 in', rate: 0, rateUnit: 'pis' },
+    ]);
+  }
+
+  let sunmicaRegularDoor = await ItemCategory.findOne({
+    where: { slug: 'sunmica-readymade-door-regular' },
+  });
+  if (!sunmicaRegularDoor) {
+    sunmicaRegularDoor = await ItemCategory.create({
+      name: 'Sunmica Readymade Door (Regular)',
+      gujaratiName: 'સનમાઇકા રેડીમેટ Door (રેગ્યુલર)',
+      slug: 'sunmica-readymade-door-regular',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Inch) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const regularDoorSizes = [
+      '48 × 81 in',
+      '40 × 81 in',
+      '43 × 78 in',
+      '37 × 78 in',
+      '31 × 78 in',
+      '25 × 78 in',
+    ];
+    await CategoryVariant.bulkCreate(
+      regularDoorSizes.map((name) => ({
+        categoryId: sunmicaRegularDoor.id,
+        name,
+        rate: 0,
+        rateUnit: 'pis',
+      }))
+    );
+  }
+
+  let aPlusSunmicaDoor = await ItemCategory.findOne({
+    where: { slug: 'a-plus-sunmica-readymade-door' },
+  });
+  if (!aPlusSunmicaDoor) {
+    aPlusSunmicaDoor = await ItemCategory.create({
+      name: 'A+ Sunmica Readymade Door',
+      gujaratiName: 'A+ સનમાઇકા રેડીમેટ Door',
+      slug: 'a-plus-sunmica-readymade-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Inch) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const aPlusDoorSizes = [
+      '48 × 81 in',
+      '40 × 81 in',
+      '43 × 78 in',
+      '37 × 78 in',
+      '31 × 78 in',
+      '25 × 78 in',
+    ];
+    await CategoryVariant.bulkCreate(
+      aPlusDoorSizes.map((name) => ({
+        categoryId: aPlusSunmicaDoor.id,
+        name,
+        rate: 0,
+        rateUnit: 'pis',
+      }))
+    );
+  }
+
+  const bariSizes = [
+    '13 × 43 in',
+    '13 × 37 in',
+    '13 × 31 in',
+    '19 × 31 in',
+    '19 × 25 in',
+    '13 × 19 in',
+  ];
+
+  const bariCategories = [
+    {
+      name: 'Cement Sheet Bari',
+      gujaratiName: 'સીમેન્ટ શીટ બારી',
+      slug: 'cement-sheet-bari',
+    },
+    {
+      name: 'PVC Sheet Bari',
+      gujaratiName: 'PVC શીટ બારી',
+      slug: 'pvc-sheet-bari',
+    },
+    {
+      name: 'Aluminium Sheet Bari',
+      gujaratiName: 'એલ્યુમીનીયમ શીટ બારી',
+      slug: 'aluminium-sheet-bari',
+    },
+  ];
+
+  for (const catDef of bariCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        ...catDef,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Size (Inch) & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      await CategoryVariant.bulkCreate(
+        bariSizes.map((name) => ({
+          categoryId: existingCat.id,
+          name,
+          rate: 0,
+          rateUnit: 'pis',
+        }))
+      );
+    }
+  }
+
   return ply;
 }
 
