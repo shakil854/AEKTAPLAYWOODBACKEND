@@ -684,6 +684,51 @@ async function ensureDefaultCategories() {
     }
   }
 
+  const extraMijagraCategories = [
+    {
+      name: 'Cup Mijagra',
+      gujaratiName: 'કપ મીજાગરા',
+      slug: 'cup-mijagra',
+      sizes: ['19×25 Full', '19×25 Half', '19×19 Full', '19×19 Half'],
+    },
+    {
+      name: 'Bat Mijagra',
+      gujaratiName: 'બટ મીજાગરા',
+      slug: 'bat-mijagra',
+      sizes: ['4×12', '4×14', '5×12', '5×14', '0||×0|', '0||×0|||', '0|||×0|||', '3×7'],
+    },
+    {
+      name: 'T-Mijagra',
+      gujaratiName: 'T-મીજાગરા',
+      slug: 't-mijagra',
+      sizes: ['6 inch', '4 inch', '3 inch'],
+    },
+  ];
+
+  for (const catDef of extraMijagraCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        name: catDef.name,
+        gujaratiName: catDef.gujaratiName,
+        slug: catDef.slug,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Size & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      await CategoryVariant.bulkCreate(
+        catDef.sizes.map((name) => ({
+          categoryId: existingCat.id,
+          name,
+          rate: 0,
+          rateUnit: 'pis',
+        }))
+      );
+    }
+  }
+
   return ply;
 }
 
