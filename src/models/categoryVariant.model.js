@@ -27,6 +27,10 @@ const CategoryVariant = sequelize.define(
       allowNull: false,
       defaultValue: 'sf',
     },
+    feetPerPiece: {
+      type: DataTypes.DECIMAL(8, 2),
+      allowNull: true,
+    },
   },
   {
     tableName: 'category_variants',

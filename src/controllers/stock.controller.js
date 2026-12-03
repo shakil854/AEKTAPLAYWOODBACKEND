@@ -217,6 +217,73 @@ async function ensureDefaultCategories() {
     });
   }
 
+  let mdfExterior = await ItemCategory.findOne({ where: { slug: 'mdf-exterior' } });
+  if (!mdfExterior) {
+    mdfExterior = await ItemCategory.create({
+      name: 'MDF',
+      gujaratiName: 'EXTERIOR',
+      slug: 'mdf-exterior',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    const exteriorThicknesses = [
+      '3.5 mm',
+      '5.5 mm',
+      '7 mm',
+      '7.5 mm',
+      '9 mm',
+      '11 mm',
+      '12 mm',
+      '16 mm',
+      '17 mm',
+      '18 mm',
+      '25 mm',
+    ];
+    await CategoryVariant.bulkCreate(
+      exteriorThicknesses.map((name) => ({
+        categoryId: mdfExterior.id,
+        name,
+        rate: 0,
+        rateUnit: 'sf',
+      }))
+    );
+
+    await CategorySize.create({
+      categoryId: mdfExterior.id,
+      label: '8 × 4 ft',
+      lengthFt: 8,
+      widthFt: 4,
+      sqFt: 32,
+    });
+  }
+
+  let biddingPatti = await ItemCategory.findOne({ where: { slug: 'bidding-patti' } });
+  if (!biddingPatti) {
+    biddingPatti = await ItemCategory.create({
+      name: 'Bidding Patti',
+      gujaratiName: 'બીડીંગ પટ્ટી',
+      slug: 'bidding-patti',
+      layoutType: 'BIDDING_PATTI',
+      sizeUnit: 'ft',
+      leftColLabel: 'Size',
+      rightColLabel: 'Bhav (/ft)',
+    });
+
+    const pattiSizes = ['2×0||', '1.5×0||', '1×0||', '1.5×0|', '1.25×0|', '1×0|'];
+    await CategoryVariant.bulkCreate(
+      pattiSizes.map((name) => ({
+        categoryId: biddingPatti.id,
+        name,
+        rate: 0,
+        rateUnit: 'ft',
+        feetPerPiece: 0,
+      }))
+    );
+  }
+
   return ply;
 }
 
@@ -349,6 +416,10 @@ export const createVariant = asyncHandler(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const rate = Number(req.body.rate);
   const rateUnit = String(req.body.rateUnit || 'sf').trim() || 'sf';
+  const feetPerPiece =
+    req.body.feetPerPiece !== undefined && req.body.feetPerPiece !== ''
+      ? Number(req.body.feetPerPiece)
+      : null;
 
   if (!name) {
     throw new ApiError(400, 'Name / Thickness is required');
@@ -356,12 +427,16 @@ export const createVariant = asyncHandler(async (req, res) => {
   if (Number.isNaN(rate) || rate < 0) {
     throw new ApiError(400, 'Bhav / Rate must be 0 or greater');
   }
+  if (feetPerPiece !== null && (Number.isNaN(feetPerPiece) || feetPerPiece < 0)) {
+    throw new ApiError(400, 'Feet per patti must be 0 or greater');
+  }
 
   const created = await CategoryVariant.create({
     categoryId: category.id,
     name,
     rate,
     rateUnit,
+    feetPerPiece,
   });
 
   res.status(201).json(new ApiResponse(201, created, 'Item added'));
@@ -391,6 +466,17 @@ export const updateVariant = asyncHandler(async (req, res) => {
 
   if (req.body.rateUnit !== undefined) {
     variant.rateUnit = String(req.body.rateUnit || 'sf').trim() || 'sf';
+  }
+
+  if (req.body.feetPerPiece !== undefined) {
+    const feet =
+      req.body.feetPerPiece === null || req.body.feetPerPiece === ''
+        ? null
+        : Number(req.body.feetPerPiece);
+    if (feet !== null && (Number.isNaN(feet) || feet < 0)) {
+      throw new ApiError(400, 'Feet per patti must be 0 or greater');
+    }
+    variant.feetPerPiece = feet;
   }
 
   await variant.save();
