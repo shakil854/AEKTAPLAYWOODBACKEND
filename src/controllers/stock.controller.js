@@ -939,6 +939,144 @@ async function ensureDefaultCategories() {
     });
   }
 
+  let tublerLock = await ItemCategory.findOne({ where: { slug: 'tubler-lock' } });
+  if (!tublerLock) {
+    tublerLock = await ItemCategory.create({
+      name: 'Tubler Lock',
+      gujaratiName: 'ટ્યુબલર લોક',
+      slug: 'tubler-lock',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Name / Company & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+  }
+
+  let kabatLock = await ItemCategory.findOne({ where: { slug: 'kabat-lock' } });
+  if (!kabatLock) {
+    kabatLock = await ItemCategory.create({
+      name: 'Kabat Lock',
+      gujaratiName: 'કબાટ લોક',
+      slug: 'kabat-lock',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Company) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const kabatSizes = ['19 mm', '25 mm', '36 mm'];
+    const kabatCompanies = ['Qba', 'Yark', 'Chamis', 'Core'];
+    const kabatVariants = [];
+    for (const sz of kabatSizes) {
+      for (const comp of kabatCompanies) {
+        kabatVariants.push({
+          categoryId: kabatLock.id,
+          name: `${sz} (${comp})`,
+          rate: 0,
+          rateUnit: 'pis',
+        });
+      }
+    }
+    await CategoryVariant.bulkCreate(kabatVariants);
+  }
+
+  let drawerLock = await ItemCategory.findOne({ where: { slug: 'drawer-lock' } });
+  if (!drawerLock) {
+    drawerLock = await ItemCategory.create({
+      name: 'Drawer Lock',
+      slug: 'drawer-lock',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Company) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: drawerLock.id, name: '19 mm', rate: 0, rateUnit: 'pis' },
+      { categoryId: drawerLock.id, name: '25 mm', rate: 0, rateUnit: 'pis' },
+    ]);
+  }
+
+  let handleLock = await ItemCategory.findOne({ where: { slug: 'handle-lock' } });
+  if (!handleLock) {
+    handleLock = await ItemCategory.create({
+      name: 'Handle Lock',
+      slug: 'handle-lock',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Model / Company & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+  }
+
+  let pushLock = await ItemCategory.findOne({ where: { slug: 'push-lock' } });
+  if (!pushLock) {
+    pushLock = await ItemCategory.create({
+      name: 'Push Lock',
+      slug: 'push-lock',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Name & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+  }
+
+  const kitAndTadiCategories = [
+    {
+      name: 'Door Kit',
+      slug: 'door-kit',
+      sizes: ['10 inch kit', '8 inch kit'],
+    },
+    {
+      name: 'Bari Kit',
+      gujaratiName: 'બારી કીટ',
+      slug: 'bari-kit',
+      sizes: ['SS Kit', 'MS Kit'],
+    },
+    {
+      name: 'Halraf',
+      gujaratiName: 'હાલરફ',
+      slug: 'dabrai',
+      sizes: ['6 inch', '8 inch', '10 inch', '12 inch'],
+    },
+    {
+      name: 'Tadi',
+      gujaratiName: 'તાડી',
+      slug: 'tadi',
+      sizes: ['6 inch', '8 inch', '10 inch', '12 inch'],
+    },
+    {
+      name: 'Parlament Mijagra',
+      gujaratiName: 'પારલામેન્ટ મીજાગરા',
+      slug: 'parlament-mijagra',
+      sizes: ['2 inch', '3 inch', '4 inch', '6 inch', '8 inch'],
+    },
+  ];
+
+  for (const catDef of kitAndTadiCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        name: catDef.name,
+        gujaratiName: catDef.gujaratiName || null,
+        slug: catDef.slug,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Size & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      await CategoryVariant.bulkCreate(
+        catDef.sizes.map((name) => ({
+          categoryId: existingCat.id,
+          name,
+          rate: 0,
+          rateUnit: 'pis',
+        }))
+      );
+    }
+  }
+
   return ply;
 }
 
