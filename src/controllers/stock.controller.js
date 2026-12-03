@@ -284,6 +284,82 @@ async function ensureDefaultCategories() {
     );
   }
 
+  let wpcSheet = await ItemCategory.findOne({ where: { slug: 'wpc-sheet' } });
+  if (!wpcSheet) {
+    wpcSheet = await ItemCategory.create({
+      name: 'WPC Sheet',
+      slug: 'wpc-sheet',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: wpcSheet.id, name: '6 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcSheet.id, name: '9 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcSheet.id, name: '12 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcSheet.id, name: '18 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+
+    await CategorySize.create({
+      categoryId: wpcSheet.id,
+      label: '8 × 4 ft',
+      lengthFt: 8,
+      widthFt: 4,
+      sqFt: 32,
+    });
+  }
+
+  let wpcDoor = await ItemCategory.findOne({ where: { slug: 'wpc-door' } });
+  if (!wpcDoor) {
+    wpcDoor = await ItemCategory.create({
+      name: 'WPC Door',
+      slug: 'wpc-door',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Inch)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: wpcDoor.id, name: '18 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcDoor.id, name: '24 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcDoor.id, name: '25 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcDoor.id, name: '28 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: wpcDoor.id, name: '30 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+  }
+
+  let cementSheet = await ItemCategory.findOne({ where: { slug: 'cement-sheet' } });
+  if (!cementSheet) {
+    cementSheet = await ItemCategory.create({
+      name: 'Cement Sheet',
+      gujaratiName: 'સીમેન્ટ Sheet',
+      slug: 'cement-sheet',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: cementSheet.id, name: '18 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: cementSheet.id, name: '16 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: cementSheet.id, name: '12 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: cementSheet.id, name: '10 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: cementSheet.id, name: '6 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+
+    await CategorySize.create({
+      categoryId: cementSheet.id,
+      label: '8 × 4 ft',
+      lengthFt: 8,
+      widthFt: 4,
+      sqFt: 32,
+    });
+  }
+
   return ply;
 }
 
