@@ -154,11 +154,22 @@ export const getStockOverview = asyncHandler(async (_req, res) => {
     order: [
       ['id', 'ASC'],
       [{ model: CategoryVariant, as: 'variants' }, 'id', 'ASC'],
-      [{ model: CategorySize, as: 'sizes' }, 'sqFt', 'DESC'],
     ],
   });
 
-  res.status(200).json(new ApiResponse(200, categories, 'Stock overview fetched'));
+  const sorted = categories.map((cat) => {
+    const plain = cat.get({ plain: true });
+    plain.sizes = (plain.sizes || []).sort((a, b) => {
+      if (plain.sizeUnit === 'in') {
+        const lenDiff = Number(a.lengthFt) - Number(b.lengthFt);
+        return lenDiff !== 0 ? lenDiff : Number(a.widthFt) - Number(b.widthFt);
+      }
+      return Number(b.sqFt) - Number(a.sqFt) || a.id - b.id;
+    });
+    return plain;
+  });
+
+  res.status(200).json(new ApiResponse(200, sorted, 'Stock overview fetched'));
 });
 
 export const createCategory = asyncHandler(async (req, res) => {
@@ -217,6 +228,17 @@ export const getCategoryItems = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Category not found');
   }
 
+  const sizeOrder =
+    category.sizeUnit === 'in'
+      ? [
+          ['lengthFt', 'ASC'],
+          ['widthFt', 'ASC'],
+        ]
+      : [
+          ['sqFt', 'DESC'],
+          ['id', 'ASC'],
+        ];
+
   const [variants, sizes] = await Promise.all([
     CategoryVariant.findAll({
       where: { categoryId: category.id },
@@ -224,7 +246,7 @@ export const getCategoryItems = asyncHandler(async (req, res) => {
     }),
     CategorySize.findAll({
       where: { categoryId: category.id },
-      order: [['sqFt', 'DESC'], ['id', 'ASC']],
+      order: sizeOrder,
     }),
   ]);
 
