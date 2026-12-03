@@ -686,8 +686,8 @@ async function ensureDefaultCategories() {
 
   const extraMijagraCategories = [
     {
-      name: 'Cup Mijagra',
-      gujaratiName: 'કપ મીજાગરા',
+      name: 'Dakh Mijagra',
+      gujaratiName: 'ડખ મીજાગરા',
       slug: 'cup-mijagra',
       sizes: ['19×25 Full', '19×25 Half', '19×19 Full', '19×19 Half'],
     },
