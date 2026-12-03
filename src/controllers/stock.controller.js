@@ -813,6 +813,132 @@ async function ensureDefaultCategories() {
     }
   }
 
+  let khili = await ItemCategory.findOne({ where: { slug: 'khili' } });
+  if (!khili) {
+    khili = await ItemCategory.create({
+      name: 'Khili',
+      gujaratiName: 'ખીલી',
+      slug: 'khili',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Name & K.G. Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const khiliSizes = [
+      '14×2',
+      '14×1|||',
+      '14×1||',
+      '14×1|',
+      '17×1',
+      '17×1|',
+      '17×0|||',
+      '18×1',
+      '18×1|',
+      '18×0|||',
+      '19×0|||',
+    ];
+    await CategoryVariant.bulkCreate(
+      khiliSizes.map((name) => ({
+        categoryId: khili.id,
+        name,
+        rate: 0,
+        rateUnit: 'kg',
+      }))
+    );
+  }
+
+  let ssStopper = await ItemCategory.findOne({ where: { slug: 'ss-stopper' } });
+  if (!ssStopper) {
+    ssStopper = await ItemCategory.create({
+      name: 'S.S. Stopper',
+      gujaratiName: 'S.S. સ્ટોપર',
+      slug: 'ss-stopper',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const stopperSizes = [
+      '8 inch',
+      '12 inch',
+      '6 inch',
+      '3 inch',
+      '4 inch',
+      'A2 - 3 inch',
+      'L - 4 inch',
+      'L - 6 inch',
+    ];
+    await CategoryVariant.bulkCreate(
+      stopperSizes.map((name) => ({
+        categoryId: ssStopper.id,
+        name,
+        rate: 0,
+        rateUnit: 'pis',
+      }))
+    );
+  }
+
+  let kachkoStopper = await ItemCategory.findOne({
+    where: { slug: 'aluminium-kachko-stopper' },
+  });
+  if (!kachkoStopper) {
+    kachkoStopper = await ItemCategory.create({
+      name: 'Aluminium Zaylo Stopper',
+      gujaratiName: 'એલ્યુમીનીયમ ઝાયલો સ્ટોપર',
+      slug: 'aluminium-kachko-stopper',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Quality) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const kachkoSizes = ['4 inch', '6 inch', '8 inch', '12 inch', '18 inch', '24 inch'];
+    const kachkoVariants = [];
+    for (const sz of kachkoSizes) {
+      kachkoVariants.push({ categoryId: kachkoStopper.id, name: `${sz} (CP)`, rate: 0, rateUnit: 'pis' });
+      kachkoVariants.push({ categoryId: kachkoStopper.id, name: `${sz} (Black)`, rate: 0, rateUnit: 'pis' });
+    }
+    await CategoryVariant.bulkCreate(kachkoVariants);
+  }
+
+  let superMarvalStopper = await ItemCategory.findOne({
+    where: { slug: 'super-marval-aluminium-stopper' },
+  });
+  if (!superMarvalStopper) {
+    superMarvalStopper = await ItemCategory.create({
+      name: 'Super Marble Aluminium Stopper',
+      gujaratiName: 'સુપર માર્બલ એલ્યુમીનીયમ સ્ટોપર',
+      slug: 'super-marval-aluminium-stopper',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size (Quality) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const marvalSizes = ['4 inch', '6 inch', '8 inch', '10 inch', '12 inch', '18 inch'];
+    const marvalVariants = [];
+    for (const sz of marvalSizes) {
+      marvalVariants.push({ categoryId: superMarvalStopper.id, name: `${sz} (CP)`, rate: 0, rateUnit: 'pis' });
+      marvalVariants.push({ categoryId: superMarvalStopper.id, name: `${sz} (Black)`, rate: 0, rateUnit: 'pis' });
+    }
+    await CategoryVariant.bulkCreate(marvalVariants);
+  }
+
+  let handle = await ItemCategory.findOne({ where: { slug: 'handle' } });
+  if (!handle) {
+    handle = await ItemCategory.create({
+      name: 'Handle',
+      gujaratiName: 'હેન્ડલ',
+      slug: 'handle',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Size & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+  }
+
   return ply;
 }
 
