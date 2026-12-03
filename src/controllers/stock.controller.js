@@ -729,6 +729,90 @@ async function ensureDefaultCategories() {
     }
   }
 
+  const screwSizes = [
+    '100×10',
+    '75×10',
+    '60×10',
+    '50×10',
+    '45×10',
+    '38×10',
+    '32×10',
+    '25×10',
+    '19×10',
+    '100×8',
+    '75×8',
+    '60×8',
+    '50×8',
+    '45×8',
+    '38×8',
+    '32×8',
+    '25×8',
+    '19×8',
+    '16×6',
+    '13×4',
+    '38×6',
+    '32×6',
+    '25×6',
+    '19×6',
+  ];
+
+  const hardwareCategories = [
+    {
+      name: 'Bisket Mijagra',
+      gujaratiName: 'બીસ્કીટ મીજાગરા',
+      slug: 'bisket-mijagra',
+      sizes: ['4 inch', '3 inch'],
+    },
+    {
+      name: 'Screw - SS 4 Point',
+      gujaratiName: 'સ્ક્રૂ - SS 4 point',
+      slug: 'screw-ss-4-point',
+      sizes: screwSizes,
+    },
+    {
+      name: 'Screw - MS 4 Point',
+      gujaratiName: 'સ્ક્રૂ - MS 4 point',
+      slug: 'screw-ms-4-point',
+      sizes: screwSizes,
+    },
+    {
+      name: 'Magnet',
+      gujaratiName: 'મેગ્નેટ',
+      slug: 'magnet',
+      sizes: ['5 No.', '3 No.', '2 No.', '1 No.', 'Ball SS Magnet'],
+    },
+    {
+      name: 'Table Chain',
+      gujaratiName: 'Table chin.',
+      slug: 'table-chain',
+      sizes: ['6 inch', '8 inch', '10 inch', '12 inch'],
+    },
+  ];
+
+  for (const catDef of hardwareCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        name: catDef.name,
+        gujaratiName: catDef.gujaratiName,
+        slug: catDef.slug,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Size & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      await CategoryVariant.bulkCreate(
+        catDef.sizes.map((name) => ({
+          categoryId: existingCat.id,
+          name,
+          rate: 0,
+          rateUnit: 'pis',
+        }))
+      );
+    }
+  }
+
   return ply;
 }
 
