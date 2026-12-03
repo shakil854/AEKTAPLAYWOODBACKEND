@@ -186,6 +186,37 @@ async function ensureDefaultCategories() {
     });
   }
 
+  let mdf = await ItemCategory.findOne({ where: { slug: 'mdf-hdmr' } });
+  if (!mdf) {
+    mdf = await ItemCategory.create({
+      name: 'MDF',
+      gujaratiName: 'HDMR',
+      slug: 'mdf-hdmr',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & S.F. Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: mdf.id, name: '3 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: mdf.id, name: '5.5 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: mdf.id, name: '7.5 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: mdf.id, name: '11 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: mdf.id, name: '17 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: mdf.id, name: '18 mm', rate: 0, rateUnit: 'sf' },
+      { categoryId: mdf.id, name: '25 mm', rate: 0, rateUnit: 'sf' },
+    ]);
+
+    await CategorySize.create({
+      categoryId: mdf.id,
+      label: '8 × 4 ft',
+      lengthFt: 8,
+      widthFt: 4,
+      sqFt: 32,
+    });
+  }
+
   return ply;
 }
 
