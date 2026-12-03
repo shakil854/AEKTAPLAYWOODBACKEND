@@ -61,8 +61,8 @@ async function ensureDefaultCategories() {
   let blockBoard = await ItemCategory.findOne({ where: { slug: 'block-board' } });
   if (!blockBoard) {
     blockBoard = await ItemCategory.create({
-      name: 'Block Board',
-      gujaratiName: 'બ્લોક બોર્ડ',
+      name: 'Black Board',
+      gujaratiName: 'બ્લેક બોર્ડ',
       slug: 'block-board',
       layoutType: 'PLY_TABLE',
       leftColLabel: 'Thickness & S.F. Bhav',
