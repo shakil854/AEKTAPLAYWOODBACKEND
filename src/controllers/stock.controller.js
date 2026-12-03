@@ -619,8 +619,8 @@ async function ensureDefaultCategories() {
   });
   if (!aluminiumBariFrame) {
     aluminiumBariFrame = await ItemCategory.create({
-      name: 'Aluminium Bari Frame (Aakho Glass)',
-      gujaratiName: 'એલ્યુમીનીયમ બારી ફ્રેમ',
+      name: 'Aluminium Bari Grey Frame (Aakho Glass)',
+      gujaratiName: 'એલ્યુમીનીયમ બારી ગ્રે ફ્રેમ',
       slug: 'aluminium-bari-frame',
       layoutType: 'PLY_TABLE',
       sizeUnit: 'in',
