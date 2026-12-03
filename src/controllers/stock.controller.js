@@ -158,6 +158,34 @@ async function ensureDefaultCategories() {
     });
   }
 
+  let colorLaminate = await ItemCategory.findOne({ where: { slug: 'color-laminate' } });
+  if (!colorLaminate) {
+    colorLaminate = await ItemCategory.create({
+      name: 'Color Laminate',
+      gujaratiName: 'કલર લેમીનેટ',
+      slug: 'color-laminate',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'ft',
+      leftColLabel: 'Thickness & Pis Bhav',
+      rightColLabel: 'Size (Feet)',
+    });
+
+    await CategoryVariant.bulkCreate([
+      { categoryId: colorLaminate.id, name: '7×2', rate: 0, rateUnit: 'pis' },
+      { categoryId: colorLaminate.id, name: '8×2', rate: 0, rateUnit: 'pis' },
+      { categoryId: colorLaminate.id, name: '9×2', rate: 0, rateUnit: 'pis' },
+      { categoryId: colorLaminate.id, name: '1 mm', rate: 0, rateUnit: 'pis' },
+    ]);
+
+    await CategorySize.create({
+      categoryId: colorLaminate.id,
+      label: '8 × 4 ft',
+      lengthFt: 8,
+      widthFt: 4,
+      sqFt: 32,
+    });
+  }
+
   return ply;
 }
 
