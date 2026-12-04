@@ -1077,6 +1077,70 @@ async function ensureDefaultCategories() {
     }
   }
 
+  const slidingAndSocketCategories = [
+    {
+      name: 'Sliding Channel',
+      gujaratiName: 'સ્લાઇડીંગ ચેનલ',
+      slug: 'sliding-channel',
+      leftColLabel: 'Size (Feet) & Pis Bhav',
+      sizes: ['6 ft', '8 ft', '10 ft', '12 ft'],
+    },
+    {
+      name: 'Sliding Runner Set',
+      gujaratiName: 'સ્લાઇડીંગ રનર સેટ',
+      slug: 'sliding-runner-set',
+      leftColLabel: 'Name & Pis Bhav',
+      sizes: [],
+    },
+    {
+      name: 'Concealed Socket',
+      gujaratiName: 'કન્સીલ સોકેટ',
+      slug: 'concealed-socket',
+      leftColLabel: 'Name & Pis Bhav',
+      sizes: [],
+    },
+    {
+      name: 'Mojadi Socket',
+      gujaratiName: 'મોજડી સોકેટ',
+      slug: 'mojadi-socket',
+      leftColLabel: 'Name & Pis Bhav',
+      sizes: [],
+    },
+    {
+      name: 'Bend Socket',
+      gujaratiName: 'બેન્ડ સોકેટ',
+      slug: 'bend-socket',
+      leftColLabel: 'Name & Pis Bhav',
+      sizes: [],
+    },
+  ];
+
+  for (const catDef of slidingAndSocketCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        name: catDef.name,
+        gujaratiName: catDef.gujaratiName,
+        slug: catDef.slug,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'ft',
+        leftColLabel: catDef.leftColLabel,
+        rightColLabel: 'Select Size',
+      });
+
+      if (catDef.sizes.length > 0) {
+        await CategoryVariant.bulkCreate(
+          catDef.sizes.map((name) => ({
+            categoryId: existingCat.id,
+            name,
+            rate: 0,
+            rateUnit: 'pis',
+          }))
+        );
+      }
+    }
+  }
+
   return ply;
 }
 
