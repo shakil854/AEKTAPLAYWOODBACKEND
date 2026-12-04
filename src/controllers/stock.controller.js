@@ -1207,7 +1207,7 @@ async function ensureDefaultCategories() {
         'Double Door Stopper (S.S.)',
         'Rajwadi',
         'Door Stopper Black (એલ્યુમીનીયમ)',
-        'Wire Lock',
+        'Vandri Lock',
       ],
     },
     {
