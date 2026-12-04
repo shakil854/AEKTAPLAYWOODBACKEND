@@ -5,6 +5,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 
 const { ItemCategory, CategoryVariant, CategorySize, PlyThickness, PlySize } = db;
 
+let defaultsEnsured = false;
+
 function toSlug(name) {
   return String(name || '')
     .trim()
@@ -14,6 +16,7 @@ function toSlug(name) {
 }
 
 async function ensureDefaultCategories() {
+  if (defaultsEnsured) return;
   let ply = await ItemCategory.findOne({ where: { slug: 'ply' } });
   if (!ply) {
     ply = await ItemCategory.create({
@@ -1268,6 +1271,7 @@ async function ensureDefaultCategories() {
     await CategoryVariant.bulkCreate(khatakaVariants);
   }
 
+  defaultsEnsured = true;
   return ply;
 }
 
