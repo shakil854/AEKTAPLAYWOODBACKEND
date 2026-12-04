@@ -1141,6 +1141,62 @@ async function ensureDefaultCategories() {
     }
   }
 
+  const supportAndGripCategories = [
+    {
+      name: 'Center Support',
+      gujaratiName: 'સેન્ટર સપોર્ટ',
+      slug: 'center-support',
+      sizes: ['C.P.', 'Aluminium (એલ્યુમીનીયમ)'],
+    },
+    {
+      name: 'L-Chapla',
+      gujaratiName: 'L-ચપલા',
+      slug: 'l-chapla',
+      sizes: ['1 inch', '1.5 inch', '2 inch', '3 inch'],
+    },
+    {
+      name: 'Self Dutti',
+      slug: 'self-dutti',
+      sizes: [],
+    },
+    {
+      name: 'Buffer Dutti',
+      slug: 'buffer-dutti',
+      sizes: ['4 No.', '8 No.', '6 No.', '10 No.'],
+    },
+    {
+      name: 'Grip',
+      slug: 'grip',
+      sizes: ['10×35', '12×35', '12×50'],
+    },
+  ];
+
+  for (const catDef of supportAndGripCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        name: catDef.name,
+        gujaratiName: catDef.gujaratiName || null,
+        slug: catDef.slug,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Name / Size & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      if (catDef.sizes.length > 0) {
+        await CategoryVariant.bulkCreate(
+          catDef.sizes.map((name) => ({
+            categoryId: existingCat.id,
+            name,
+            rate: 0,
+            rateUnit: 'pis',
+          }))
+        );
+      }
+    }
+  }
+
   return ply;
 }
 
