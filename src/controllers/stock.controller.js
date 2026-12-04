@@ -1240,6 +1240,34 @@ async function ensureDefaultCategories() {
     }
   }
 
+  let khatakaLock = await ItemCategory.findOne({ where: { slug: 'khataka-lock' } });
+  if (!khatakaLock) {
+    khatakaLock = await ItemCategory.create({
+      name: 'Khataka Lock',
+      gujaratiName: 'ખટાકા લોક',
+      slug: 'khataka-lock',
+      layoutType: 'PLY_TABLE',
+      sizeUnit: 'in',
+      leftColLabel: 'Khataka (Company) & Pis Bhav',
+      rightColLabel: 'Select Size',
+    });
+
+    const khatakaTypes = ['4 Khataka', '5 Khataka', '6 Khataka'];
+    const khatakaCompanies = ['Yark', 'Orco'];
+    const khatakaVariants = [];
+    for (const comp of khatakaCompanies) {
+      for (const kt of khatakaTypes) {
+        khatakaVariants.push({
+          categoryId: khatakaLock.id,
+          name: `${kt} (${comp})`,
+          rate: 0,
+          rateUnit: 'pis',
+        });
+      }
+    }
+    await CategoryVariant.bulkCreate(khatakaVariants);
+  }
+
   return ply;
 }
 
