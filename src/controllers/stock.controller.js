@@ -1197,6 +1197,49 @@ async function ensureDefaultCategories() {
     }
   }
 
+  const stopperAndPaperCategories = [
+    {
+      name: 'Door Stopper',
+      slug: 'door-stopper',
+      sizes: [
+        'Single',
+        'S.S.',
+        'Double Door Stopper (S.S.)',
+        'Rajwadi',
+        'Door Stopper Black (એલ્યુમીનીયમ)',
+        'Wire Lock',
+      ],
+    },
+    {
+      name: 'Grinder Paper',
+      slug: 'grinder-paper',
+      sizes: ['36 No.', '60 No.', '80 No.', '100 No.', '120 No.'],
+    },
+  ];
+
+  for (const catDef of stopperAndPaperCategories) {
+    let existingCat = await ItemCategory.findOne({ where: { slug: catDef.slug } });
+    if (!existingCat) {
+      existingCat = await ItemCategory.create({
+        name: catDef.name,
+        slug: catDef.slug,
+        layoutType: 'PLY_TABLE',
+        sizeUnit: 'in',
+        leftColLabel: 'Name / No. & Pis Bhav',
+        rightColLabel: 'Select Size',
+      });
+
+      await CategoryVariant.bulkCreate(
+        catDef.sizes.map((name) => ({
+          categoryId: existingCat.id,
+          name,
+          rate: 0,
+          rateUnit: 'pis',
+        }))
+      );
+    }
+  }
+
   return ply;
 }
 
