@@ -10,6 +10,8 @@ import PlyItem from './plyItem.model.js';
 import ItemCategory from './itemCategory.model.js';
 import CategoryVariant from './categoryVariant.model.js';
 import CategorySize from './categorySize.model.js';
+import Sale from './sale.model.js';
+import SaleItem from './saleItem.model.js';
 
 Account.hasMany(AccountTransaction, {
   foreignKey: 'accountId',
@@ -66,6 +68,28 @@ CategorySize.belongsTo(ItemCategory, {
   as: 'category',
 });
 
+Sale.hasMany(SaleItem, {
+  foreignKey: 'saleId',
+  as: 'items',
+  onDelete: 'CASCADE',
+});
+
+SaleItem.belongsTo(Sale, {
+  foreignKey: 'saleId',
+  as: 'sale',
+});
+
+Account.hasMany(Sale, {
+  foreignKey: 'accountId',
+  as: 'sales',
+  onDelete: 'SET NULL',
+});
+
+Sale.belongsTo(Account, {
+  foreignKey: 'accountId',
+  as: 'account',
+});
+
 const db = {
   sequelize,
   Account,
@@ -79,6 +103,8 @@ const db = {
   ItemCategory,
   CategoryVariant,
   CategorySize,
+  Sale,
+  SaleItem,
 };
 
 export default db;
