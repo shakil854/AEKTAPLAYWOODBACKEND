@@ -308,6 +308,166 @@ export const createSale = asyncHandler(async (req, res) => {
   res.status(201).json(new ApiResponse(201, fullSale, 'Bill saved successfully'));
 });
 
+export const updateSale = asyncHandler(async (req, res) => {
+  const sale = await Sale.findByPk(req.params.id);
+  if (!sale) {
+    throw new ApiError(404, 'Bill not found');
+  }
+
+  const rawItems = Array.isArray(req.body.items) ? req.body.items : [];
+  if (rawItems.length === 0) {
+    throw new ApiError(400, 'Please add at least one item to the bill');
+  }
+
+  const parsedItems = rawItems.map((item, idx) => computeSaleItem(item, idx));
+  const totalAmount = Number(
+    parsedItems.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(2)
+  );
+
+  const paymentType = ['CASH', 'UDHAR', 'JAMA'].includes(req.body.paymentType)
+    ? req.body.paymentType
+    : 'CASH';
+  const accountId = req.body.accountId ? Number(req.body.accountId) : null;
+
+  if ((paymentType === 'UDHAR' || paymentType === 'JAMA') && !accountId) {
+    throw new ApiError(400, 'Please select an Account for Udhar entry');
+  }
+
+  const saleDate = req.body.saleDate || sale.saleDate || new Date().toISOString().slice(0, 10);
+  const notes = String(req.body.notes || '').trim() || null;
+
+  await sequelize.transaction(async (transaction) => {
+    let linkedAccount = null;
+    if (accountId) {
+      linkedAccount = await Account.findByPk(accountId, { transaction });
+      if (!linkedAccount) {
+        throw new ApiError(404, 'Selected account not found');
+      }
+    }
+
+    const customerName =
+      String(req.body.customerName || '').trim() || linkedAccount?.name || '';
+    if (!customerName) {
+      throw new ApiError(400, 'Customer name is required');
+    }
+
+    const customerPhone =
+      String(req.body.customerPhone || '').trim() || linkedAccount?.phone || null;
+    const customerAddress =
+      String(req.body.customerAddress || '').trim() || linkedAccount?.address || null;
+
+    let invoiceNumber = req.body.invoiceNumber ? Number(req.body.invoiceNumber) : sale.invoiceNumber;
+    if (!Number.isInteger(invoiceNumber) || invoiceNumber <= 0) {
+      throw new ApiError(400, 'Invoice number must be a positive whole number');
+    }
+    if (invoiceNumber !== sale.invoiceNumber) {
+      const existing = await Sale.findOne({
+        where: { invoiceNumber, id: { [Op.ne]: sale.id } },
+        paranoid: false,
+        transaction,
+      });
+      if (existing) {
+        throw new ApiError(409, `Invoice No. ${String(invoiceNumber).padStart(4, '0')} already exists`);
+      }
+    }
+
+    const oldAccountId = sale.accountId;
+    let accountTransactionId = sale.accountTransactionId || null;
+    const wantsTx = linkedAccount && (paymentType === 'UDHAR' || paymentType === 'JAMA') && totalAmount > 0;
+    const txNote = `Bill #${String(invoiceNumber).padStart(4, '0')}${notes ? ` - ${notes}` : ''}`;
+
+    if (wantsTx) {
+      if (accountTransactionId) {
+        const existingTx = await AccountTransaction.findByPk(accountTransactionId, { transaction });
+        if (existingTx) {
+          existingTx.accountId = linkedAccount.id;
+          existingTx.type = paymentType;
+          existingTx.amount = totalAmount;
+          existingTx.note = txNote;
+          existingTx.transactionDate = saleDate;
+          await existingTx.save({ transaction });
+        } else {
+          const createdTx = await AccountTransaction.create(
+            {
+              accountId: linkedAccount.id,
+              type: paymentType,
+              amount: totalAmount,
+              note: txNote,
+              transactionDate: saleDate,
+            },
+            { transaction }
+          );
+          accountTransactionId = createdTx.id;
+        }
+      } else {
+        const createdTx = await AccountTransaction.create(
+          {
+            accountId: linkedAccount.id,
+            type: paymentType,
+            amount: totalAmount,
+            note: txNote,
+            transactionDate: saleDate,
+          },
+          { transaction }
+        );
+        accountTransactionId = createdTx.id;
+      }
+
+      linkedAccount.changed('updatedAt', true);
+      await linkedAccount.save({ transaction });
+    } else if (accountTransactionId) {
+      await AccountTransaction.destroy({
+        where: { id: accountTransactionId },
+        transaction,
+      });
+      accountTransactionId = null;
+    }
+
+    if (oldAccountId && (!linkedAccount || oldAccountId !== linkedAccount.id)) {
+      const prevAccount = await Account.findByPk(oldAccountId, { transaction });
+      if (prevAccount) {
+        prevAccount.changed('updatedAt', true);
+        await prevAccount.save({ transaction });
+      }
+    }
+
+    await sale.update(
+      {
+        invoiceNumber,
+        saleDate,
+        customerName,
+        customerPhone,
+        customerAddress,
+        accountId: linkedAccount ? linkedAccount.id : null,
+        paymentType,
+        accountTransactionId,
+        totalAmount,
+        notes,
+      },
+      { transaction }
+    );
+
+    await SaleItem.destroy({ where: { saleId: sale.id }, transaction });
+    await SaleItem.bulkCreate(
+      parsedItems.map((item) => ({ ...item, saleId: sale.id })),
+      { transaction }
+    );
+  });
+
+  const updatedSale = await Sale.findByPk(sale.id, {
+    include: [
+      { model: SaleItem, as: 'items' },
+      { model: Account, as: 'account', attributes: ['id', 'name', 'phone'] },
+    ],
+    order: [
+      [{ model: SaleItem, as: 'items' }, 'sortOrder', 'ASC'],
+      [{ model: SaleItem, as: 'items' }, 'id', 'ASC'],
+    ],
+  });
+
+  res.status(200).json(new ApiResponse(200, updatedSale, 'Bill updated successfully'));
+});
+
 export const deleteSale = asyncHandler(async (req, res) => {
   const sale = await Sale.findByPk(req.params.id);
   if (!sale) {
