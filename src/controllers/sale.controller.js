@@ -88,22 +88,38 @@ function computeSaleItem(raw, index) {
 }
 
 export const getNextInvoiceNumber = asyncHandler(async (_req, res) => {
-  const maxInvoice = await Sale.max('invoiceNumber');
+  const maxInvoice = await Sale.max('invoiceNumber', { paranoid: false });
   const nextInvoiceNumber = maxInvoice ? Number(maxInvoice) + 1 : 1;
   res.status(200).json(new ApiResponse(200, { nextInvoiceNumber }, 'Next invoice number fetched'));
 });
 
 export const listSales = asyncHandler(async (req, res) => {
   const search = String(req.query.search || '').trim();
-  const where = search
-    ? {
-        [Op.or]: [
-          { customerName: { [Op.like]: `%${search}%` } },
-          { customerPhone: { [Op.like]: `%${search}%` } },
-          ...(Number.isInteger(Number(search)) ? [{ invoiceNumber: Number(search) }] : []),
-        ],
-      }
-    : undefined;
+  const startDate = String(req.query.startDate || '').trim();
+  const endDate = String(req.query.endDate || '').trim();
+  const paymentType = String(req.query.paymentType || '').trim().toUpperCase();
+
+  const where = {};
+
+  if (search) {
+    where[Op.or] = [
+      { customerName: { [Op.like]: `%${search}%` } },
+      { customerPhone: { [Op.like]: `%${search}%` } },
+      ...(Number.isInteger(Number(search)) ? [{ invoiceNumber: Number(search) }] : []),
+    ];
+  }
+
+  if (startDate && endDate) {
+    where.saleDate = { [Op.between]: [startDate, endDate] };
+  } else if (startDate) {
+    where.saleDate = { [Op.gte]: startDate };
+  } else if (endDate) {
+    where.saleDate = { [Op.lte]: endDate };
+  }
+
+  if (paymentType === 'CASH' || paymentType === 'UDHAR' || paymentType === 'JAMA') {
+    where.paymentType = paymentType;
+  }
 
   const sales = await Sale.findAll({
     where,
@@ -119,7 +135,41 @@ export const listSales = asyncHandler(async (req, res) => {
     ],
   });
 
-  res.status(200).json(new ApiResponse(200, sales, 'Sales fetched'));
+  const summary = sales.reduce(
+    (acc, sale) => {
+      const amt = Number(sale.totalAmount) || 0;
+      acc.totalBills += 1;
+      acc.totalAmount += amt;
+      if (sale.paymentType === 'UDHAR') {
+        acc.udharCount += 1;
+        acc.udharAmount += amt;
+      } else if (sale.paymentType === 'JAMA') {
+        acc.jamaCount += 1;
+        acc.jamaAmount += amt;
+      } else {
+        acc.cashCount += 1;
+        acc.cashAmount += amt;
+      }
+      return acc;
+    },
+    {
+      totalBills: 0,
+      totalAmount: 0,
+      cashCount: 0,
+      cashAmount: 0,
+      udharCount: 0,
+      udharAmount: 0,
+      jamaCount: 0,
+      jamaAmount: 0,
+    }
+  );
+
+  summary.totalAmount = Number(summary.totalAmount.toFixed(2));
+  summary.cashAmount = Number(summary.cashAmount.toFixed(2));
+  summary.udharAmount = Number(summary.udharAmount.toFixed(2));
+  summary.jamaAmount = Number(summary.jamaAmount.toFixed(2));
+
+  res.status(200).json(new ApiResponse(200, { summary, sales }, 'Sales fetched'));
 });
 
 export const getSaleById = asyncHandler(async (req, res) => {
@@ -189,12 +239,16 @@ export const createSale = asyncHandler(async (req, res) => {
       if (!Number.isInteger(invoiceNumber) || invoiceNumber <= 0) {
         throw new ApiError(400, 'Invoice number must be a positive whole number');
       }
-      const existing = await Sale.findOne({ where: { invoiceNumber }, transaction });
+      const existing = await Sale.findOne({
+        where: { invoiceNumber },
+        paranoid: false,
+        transaction,
+      });
       if (existing) {
         throw new ApiError(409, `Invoice No. ${String(invoiceNumber).padStart(4, '0')} already exists`);
       }
     } else {
-      const maxInvoice = await Sale.max('invoiceNumber', { transaction });
+      const maxInvoice = await Sale.max('invoiceNumber', { paranoid: false, transaction });
       invoiceNumber = maxInvoice ? Number(maxInvoice) + 1 : 1;
     }
 
