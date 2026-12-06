@@ -206,9 +206,10 @@ export const createSale = asyncHandler(async (req, res) => {
     ? req.body.paymentType
     : 'CASH';
   const accountId = req.body.accountId ? Number(req.body.accountId) : null;
+  const createAccount = Boolean(req.body.createAccount) && !accountId;
 
-  if ((paymentType === 'UDHAR' || paymentType === 'JAMA') && !accountId) {
-    throw new ApiError(400, 'Please select an Account for Udhar / Jama entry');
+  if ((paymentType === 'UDHAR' || paymentType === 'JAMA') && !accountId && !createAccount) {
+    throw new ApiError(400, 'Please select an Account or check Create new Account for Udhar entry');
   }
 
   const saleDate = req.body.saleDate || new Date().toISOString().slice(0, 10);
@@ -233,6 +234,17 @@ export const createSale = asyncHandler(async (req, res) => {
       String(req.body.customerPhone || '').trim() || linkedAccount?.phone || null;
     const customerAddress =
       String(req.body.customerAddress || '').trim() || linkedAccount?.address || null;
+
+    if (!linkedAccount && createAccount) {
+      linkedAccount = await Account.create(
+        {
+          name: customerName,
+          phone: customerPhone,
+          address: customerAddress,
+        },
+        { transaction }
+      );
+    }
 
     let invoiceNumber = req.body.invoiceNumber ? Number(req.body.invoiceNumber) : null;
     if (invoiceNumber !== null) {
@@ -328,9 +340,10 @@ export const updateSale = asyncHandler(async (req, res) => {
     ? req.body.paymentType
     : 'CASH';
   const accountId = req.body.accountId ? Number(req.body.accountId) : null;
+  const createAccount = Boolean(req.body.createAccount) && !accountId;
 
-  if ((paymentType === 'UDHAR' || paymentType === 'JAMA') && !accountId) {
-    throw new ApiError(400, 'Please select an Account for Udhar entry');
+  if ((paymentType === 'UDHAR' || paymentType === 'JAMA') && !accountId && !createAccount) {
+    throw new ApiError(400, 'Please select an Account or check Create new Account for Udhar entry');
   }
 
   const saleDate = req.body.saleDate || sale.saleDate || new Date().toISOString().slice(0, 10);
@@ -355,6 +368,17 @@ export const updateSale = asyncHandler(async (req, res) => {
       String(req.body.customerPhone || '').trim() || linkedAccount?.phone || null;
     const customerAddress =
       String(req.body.customerAddress || '').trim() || linkedAccount?.address || null;
+
+    if (!linkedAccount && createAccount) {
+      linkedAccount = await Account.create(
+        {
+          name: customerName,
+          phone: customerPhone,
+          address: customerAddress,
+        },
+        { transaction }
+      );
+    }
 
     let invoiceNumber = req.body.invoiceNumber ? Number(req.body.invoiceNumber) : sale.invoiceNumber;
     if (!Number.isInteger(invoiceNumber) || invoiceNumber <= 0) {
