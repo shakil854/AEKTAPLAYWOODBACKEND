@@ -5,6 +5,7 @@ import accountRoutes from './account.routes.js';
 import plyRoutes from './ply.routes.js';
 import stockRoutes from './stock.routes.js';
 import saleRoutes from './sale.routes.js';
+import purchaseOrderRoutes from './purchaseOrder.routes.js';
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.use('/accounts', accountRoutes);
 router.use('/ply', plyRoutes);
 router.use('/stock', stockRoutes);
 router.use('/sales', saleRoutes);
+router.use('/purchase-orders', purchaseOrderRoutes);
 
 export default router;
 

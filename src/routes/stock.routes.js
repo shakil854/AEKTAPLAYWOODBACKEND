@@ -10,6 +10,7 @@ import {
   deleteVariant,
   createSize,
   deleteSize,
+  upsertStockQuantity,
 } from '../controllers/stock.controller.js';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 
@@ -18,6 +19,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/overview', getStockOverview);
+router.patch('/quantity', upsertStockQuantity);
 router.route('/categories').get(listCategories).post(createCategory);
 router.delete('/categories/:categoryId', authorize('admin'), deleteCategory);
 router.get('/categories/:categoryId/items', getCategoryItems);

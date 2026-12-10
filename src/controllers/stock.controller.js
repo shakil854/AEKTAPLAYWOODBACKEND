@@ -3,7 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-const { ItemCategory, CategoryVariant, CategorySize, PlyThickness, PlySize } = db;
+const { ItemCategory, CategoryVariant, CategorySize, CategoryStock, PlyThickness, PlySize } = db;
 
 let defaultsEnsured = false;
 
@@ -1292,6 +1292,7 @@ export const getStockOverview = asyncHandler(async (_req, res) => {
     include: [
       { model: CategoryVariant, as: 'variants' },
       { model: CategorySize, as: 'sizes' },
+      { model: CategoryStock, as: 'stocks' },
     ],
     order: [
       ['id', 'ASC'],
@@ -1525,5 +1526,38 @@ export const deleteSize = asyncHandler(async (req, res) => {
 
   await size.destroy();
   res.status(200).json(new ApiResponse(200, null, 'Size deleted'));
+});
+
+export const upsertStockQuantity = asyncHandler(async (req, res) => {
+  const categoryId = Number(req.body.categoryId);
+  const variantId = Number(req.body.variantId);
+  const sizeId = req.body.sizeId ? Number(req.body.sizeId) : null;
+  const quantity = Number(req.body.quantity);
+
+  if (!categoryId || !variantId) {
+    throw new ApiError(400, 'Category and item variant are required');
+  }
+  if (Number.isNaN(quantity)) {
+    throw new ApiError(400, 'Valid quantity is required');
+  }
+
+  const existing = await CategoryStock.findOne({
+    where: { categoryId, variantId, sizeId },
+  });
+
+  if (existing) {
+    await existing.update({ quantity: Number(quantity.toFixed(2)) });
+    res.status(200).json(new ApiResponse(200, existing, 'Stock updated'));
+    return;
+  }
+
+  const created = await CategoryStock.create({
+    categoryId,
+    variantId,
+    sizeId,
+    quantity: Number(quantity.toFixed(2)),
+  });
+
+  res.status(201).json(new ApiResponse(201, created, 'Stock saved'));
 });
 

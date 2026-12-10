@@ -12,6 +12,9 @@ import CategoryVariant from './categoryVariant.model.js';
 import CategorySize from './categorySize.model.js';
 import Sale from './sale.model.js';
 import SaleItem from './saleItem.model.js';
+import CategoryStock from './categoryStock.model.js';
+import PurchaseOrder from './purchaseOrder.model.js';
+import PurchaseOrderItem from './purchaseOrderItem.model.js';
 
 Account.hasMany(AccountTransaction, {
   foreignKey: 'accountId',
@@ -90,6 +93,50 @@ Sale.belongsTo(Account, {
   as: 'account',
 });
 
+ItemCategory.hasMany(CategoryStock, {
+  foreignKey: 'categoryId',
+  as: 'stocks',
+  onDelete: 'CASCADE',
+});
+
+CategoryStock.belongsTo(ItemCategory, {
+  foreignKey: 'categoryId',
+  as: 'category',
+});
+
+CategoryVariant.hasMany(CategoryStock, {
+  foreignKey: 'variantId',
+  as: 'stocks',
+  onDelete: 'CASCADE',
+});
+
+CategoryStock.belongsTo(CategoryVariant, {
+  foreignKey: 'variantId',
+  as: 'variant',
+});
+
+CategorySize.hasMany(CategoryStock, {
+  foreignKey: 'sizeId',
+  as: 'stocks',
+  onDelete: 'CASCADE',
+});
+
+CategoryStock.belongsTo(CategorySize, {
+  foreignKey: 'sizeId',
+  as: 'size',
+});
+
+PurchaseOrder.hasMany(PurchaseOrderItem, {
+  foreignKey: 'purchaseOrderId',
+  as: 'items',
+  onDelete: 'CASCADE',
+});
+
+PurchaseOrderItem.belongsTo(PurchaseOrder, {
+  foreignKey: 'purchaseOrderId',
+  as: 'order',
+});
+
 const db = {
   sequelize,
   Account,
@@ -105,6 +152,9 @@ const db = {
   CategorySize,
   Sale,
   SaleItem,
+  CategoryStock,
+  PurchaseOrder,
+  PurchaseOrderItem,
 };
 
 export default db;

@@ -3,6 +3,7 @@ import db from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { adjustStockForItems } from '../utils/stockHelper.js';
 
 const { sequelize, Sale, SaleItem, Account, AccountTransaction } = db;
 
@@ -303,6 +304,8 @@ export const createSale = asyncHandler(async (req, res) => {
       { transaction }
     );
 
+    await adjustStockForItems(parsedItems, -1, transaction);
+
     return sale;
   });
 
@@ -321,7 +324,9 @@ export const createSale = asyncHandler(async (req, res) => {
 });
 
 export const updateSale = asyncHandler(async (req, res) => {
-  const sale = await Sale.findByPk(req.params.id);
+  const sale = await Sale.findByPk(req.params.id, {
+    include: [{ model: SaleItem, as: 'items' }],
+  });
   if (!sale) {
     throw new ApiError(404, 'Bill not found');
   }
@@ -471,11 +476,13 @@ export const updateSale = asyncHandler(async (req, res) => {
       { transaction }
     );
 
+    await adjustStockForItems(sale.items || [], 1, transaction);
     await SaleItem.destroy({ where: { saleId: sale.id }, transaction });
     await SaleItem.bulkCreate(
       parsedItems.map((item) => ({ ...item, saleId: sale.id })),
       { transaction }
     );
+    await adjustStockForItems(parsedItems, -1, transaction);
   });
 
   const updatedSale = await Sale.findByPk(sale.id, {
@@ -493,12 +500,15 @@ export const updateSale = asyncHandler(async (req, res) => {
 });
 
 export const deleteSale = asyncHandler(async (req, res) => {
-  const sale = await Sale.findByPk(req.params.id);
+  const sale = await Sale.findByPk(req.params.id, {
+    include: [{ model: SaleItem, as: 'items' }],
+  });
   if (!sale) {
     throw new ApiError(404, 'Bill not found');
   }
 
   await sequelize.transaction(async (transaction) => {
+    await adjustStockForItems(sale.items || [], 1, transaction);
     if (sale.accountTransactionId) {
       await AccountTransaction.destroy({
         where: { id: sale.accountTransactionId },
