@@ -27,10 +27,24 @@ export async function adjustStockForItems(items, direction, transaction) {
     if (!catExists || !varExists) continue;
 
     if (sizeId) {
-      const customSize = await CategorySize.findByPk(sizeId, { paranoid: false, transaction });
+      let customSize = await CategorySize.findByPk(sizeId, { paranoid: false, transaction });
+      if (!customSize && item.sizeLabel) {
+        const cleanLabel = String(item.sizeLabel).trim().slice(0, 60);
+        if (cleanLabel) {
+          customSize = await CategorySize.findOne({
+            where: { categoryId, label: cleanLabel },
+            paranoid: false,
+            transaction,
+          });
+          if (customSize) {
+            sizeId = customSize.id;
+          }
+        }
+      }
+
       if (!customSize) {
         if (direction < 0) {
-          // Size was already hard-deleted (e.g. sold custom door); nothing left to subtract
+          // Size was already hard-deleted and not recreated; nothing left to subtract
           continue;
         }
         if (item.sizeLabel) {
