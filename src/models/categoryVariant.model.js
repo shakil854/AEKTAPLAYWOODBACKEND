@@ -34,6 +34,7 @@ const CategoryVariant = sequelize.define(
   },
   {
     tableName: 'category_variants',
+    paranoid: true,
   }
 );
 

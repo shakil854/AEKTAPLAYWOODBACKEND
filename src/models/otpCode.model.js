@@ -29,6 +29,7 @@ const OtpCode = sequelize.define(
   },
   {
     tableName: 'otp_codes',
+    paranoid: true,
   }
 );
 

@@ -45,6 +45,7 @@ const User = sequelize.define(
   },
   {
     tableName: 'users',
+    paranoid: true,
     indexes: [
       { unique: true, name: 'email', fields: ['email'] },
       { unique: true, name: 'phone', fields: ['phone'] },

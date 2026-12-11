@@ -35,6 +35,7 @@ const Account = sequelize.define(
   },
   {
     tableName: 'accounts',
+    paranoid: true,
   }
 );
 

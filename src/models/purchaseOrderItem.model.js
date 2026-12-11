@@ -75,6 +75,7 @@ const PurchaseOrderItem = sequelize.define(
   },
   {
     tableName: 'purchase_order_items',
+    paranoid: true,
   }
 );
 

@@ -29,6 +29,7 @@ const CategoryStock = sequelize.define(
   },
   {
     tableName: 'category_stocks',
+    paranoid: true,
     indexes: [
       {
         fields: ['category_id', 'variant_id', 'size_id'],

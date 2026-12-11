@@ -37,6 +37,7 @@ const CategorySize = sequelize.define(
   },
   {
     tableName: 'category_sizes',
+    paranoid: true,
   }
 );
 

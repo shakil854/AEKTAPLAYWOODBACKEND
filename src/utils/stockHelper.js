@@ -20,16 +20,31 @@ export async function adjustStockForItems(items, direction, transaction) {
     const sizeId = item.sizeId ? Number(item.sizeId) : null;
     const delta = Number((qty * direction).toFixed(2));
 
+    if (direction > 0 && sizeId) {
+      const customSize = await CategorySize.findByPk(sizeId, { paranoid: false, transaction });
+      if (customSize?.deletedAt) {
+        await customSize.restore({ transaction });
+      }
+    }
+
     const existing = await CategoryStock.findOne({
       where: {
         categoryId,
         variantId,
         sizeId,
       },
+      paranoid: false,
       transaction,
     });
 
     if (existing) {
+      if (existing.deletedAt) {
+        if (direction > 0) {
+          await existing.restore({ transaction });
+          await existing.update({ quantity: delta }, { transaction });
+        }
+        continue;
+      }
       const nextQty = Number((Number(existing.quantity || 0) + delta).toFixed(2));
       if (direction < 0 && nextQty <= 0 && sizeId) {
         const customSize = await CategorySize.findByPk(sizeId, { transaction });

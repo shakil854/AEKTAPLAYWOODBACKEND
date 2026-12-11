@@ -44,6 +44,7 @@ const ItemCategory = sequelize.define(
   },
   {
     tableName: 'item_categories',
+    paranoid: true,
     indexes: [{ unique: true, name: 'uq_item_categories_slug', fields: ['slug'] }],
   }
 );

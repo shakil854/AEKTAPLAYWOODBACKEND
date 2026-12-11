@@ -31,6 +31,7 @@ const Vendor = sequelize.define(
   },
   {
     tableName: 'vendors',
+    paranoid: true,
   }
 );
 

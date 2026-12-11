@@ -81,6 +81,7 @@ const SaleItem = sequelize.define(
   },
   {
     tableName: 'sale_items',
+    paranoid: true,
   }
 );
 

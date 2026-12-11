@@ -26,6 +26,7 @@ const PlyThickness = sequelize.define(
   },
   {
     tableName: 'ply_thicknesses',
+    paranoid: true,
     indexes: [{ unique: true, name: 'name', fields: ['name'] }],
   }
 );

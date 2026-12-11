@@ -379,8 +379,12 @@ export const completePurchaseOrder = asyncHandler(async (req, res) => {
         if (cleanLabel) {
           let existingSize = await CategorySize.findOne({
             where: { categoryId: item.categoryId, label: cleanLabel },
+            paranoid: false,
             transaction,
           });
+          if (existingSize?.deletedAt) {
+            await existingSize.restore({ transaction });
+          }
           if (!existingSize) {
             const len = Number(item.lengthVal) || 0;
             const wid = Number(item.widthVal) || 0;

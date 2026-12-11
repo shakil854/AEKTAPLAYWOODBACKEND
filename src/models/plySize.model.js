@@ -28,6 +28,7 @@ const PlySize = sequelize.define(
   },
   {
     tableName: 'ply_sizes',
+    paranoid: true,
   }
 );
 

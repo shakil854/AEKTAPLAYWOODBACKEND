@@ -38,6 +38,7 @@ const PlyItem = sequelize.define(
   },
   {
     tableName: 'ply_items',
+    paranoid: true,
   }
 );
 

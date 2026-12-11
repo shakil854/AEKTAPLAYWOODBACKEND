@@ -29,6 +29,7 @@ const PlyStock = sequelize.define(
   },
   {
     tableName: 'ply_stocks',
+    paranoid: true,
     indexes: [
       {
         unique: true,
