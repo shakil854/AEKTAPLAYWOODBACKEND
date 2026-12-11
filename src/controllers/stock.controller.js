@@ -1543,10 +1543,24 @@ export const upsertStockQuantity = asyncHandler(async (req, res) => {
 
   const existing = await CategoryStock.findOne({
     where: { categoryId, variantId, sizeId },
+    paranoid: false,
   });
 
   if (existing) {
-    await existing.update({ quantity: Number(quantity.toFixed(2)) });
+    if (existing.deletedAt) {
+      await existing.restore();
+    }
+    const nextQty = Number(quantity.toFixed(2));
+    if (nextQty <= 0 && sizeId) {
+      const customSize = await CategorySize.findByPk(sizeId);
+      if (customSize?.isCustomOrderSize) {
+        await existing.destroy();
+        await customSize.destroy();
+        res.status(200).json(new ApiResponse(200, null, 'Custom stock cleared'));
+        return;
+      }
+    }
+    await existing.update({ quantity: nextQty });
     res.status(200).json(new ApiResponse(200, existing, 'Stock updated'));
     return;
   }
