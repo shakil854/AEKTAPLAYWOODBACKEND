@@ -14,7 +14,7 @@ const AccountTransaction = sequelize.define(
       allowNull: false,
     },
     type: {
-      type: DataTypes.ENUM('UDHAR', 'JAMA'),
+      type: DataTypes.ENUM('UDHAR', 'JAMA', 'CASH'),
       allowNull: false,
     },
     amount: {

@@ -7,6 +7,7 @@ import {
   addTransaction,
   deleteTransaction,
   deleteAccount,
+  getAccountCombinedBill,
 } from '../controllers/account.controller.js';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 
@@ -22,6 +23,7 @@ router
   .delete(authorize('admin'), deleteAccount);
 router.route('/:id/transactions').post(addTransaction);
 router.route('/:id/transactions/:txId').delete(authorize('admin'), deleteTransaction);
+router.get('/:id/combined-bill', getAccountCombinedBill);
 
 export default router;
 

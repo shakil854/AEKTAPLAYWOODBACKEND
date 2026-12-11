@@ -4,11 +4,12 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-const { sequelize, Account, AccountTransaction } = db;
+const { sequelize, Account, AccountTransaction, Sale, SaleItem } = db;
 
 function computeTotals(transactions = []) {
   let totalUdhar = 0;
   let totalJama = 0;
+  let totalCash = 0;
 
   for (const tx of transactions) {
     const amt = Number(tx.amount) || 0;
@@ -16,6 +17,8 @@ function computeTotals(transactions = []) {
       totalUdhar += amt;
     } else if (tx.type === 'JAMA') {
       totalJama += amt;
+    } else if (tx.type === 'CASH') {
+      totalCash += amt;
     }
   }
 
@@ -23,6 +26,7 @@ function computeTotals(transactions = []) {
   return {
     totalUdhar: Number(totalUdhar.toFixed(2)),
     totalJama: Number(totalJama.toFixed(2)),
+    totalCash: Number(totalCash.toFixed(2)),
     balance,
   };
 }
@@ -103,15 +107,17 @@ export const listAccounts = asyncHandler(async (req, res) => {
       acc.totalAccounts += 1;
       acc.totalUdhar += item.totalUdhar;
       acc.totalJama += item.totalJama;
+      acc.totalCash += item.totalCash;
       acc.netReceivable += item.balance;
       if (item.isOverdue) acc.overdueCount += 1;
       return acc;
     },
-    { totalAccounts: 0, totalUdhar: 0, totalJama: 0, netReceivable: 0, overdueCount: 0 }
+    { totalAccounts: 0, totalUdhar: 0, totalJama: 0, totalCash: 0, netReceivable: 0, overdueCount: 0 }
   );
 
   summary.totalUdhar = Number(summary.totalUdhar.toFixed(2));
   summary.totalJama = Number(summary.totalJama.toFixed(2));
+  summary.totalCash = Number(summary.totalCash.toFixed(2));
   summary.netReceivable = Number(summary.netReceivable.toFixed(2));
 
   res.status(200).json(new ApiResponse(200, { summary, accounts: formatted }, 'Accounts fetched'));
@@ -219,8 +225,8 @@ export const addTransaction = asyncHandler(async (req, res) => {
   const note = (req.body.note || '').trim() || null;
   const transactionDate = req.body.transactionDate || new Date().toISOString().slice(0, 10);
 
-  if (!['UDHAR', 'JAMA'].includes(type)) {
-    throw new ApiError(400, 'Transaction type must be UDHAR or JAMA');
+  if (!['UDHAR', 'JAMA', 'CASH'].includes(type)) {
+    throw new ApiError(400, 'Transaction type must be UDHAR, JAMA, or CASH');
   }
 
   if (Number.isNaN(amount) || amount <= 0) {
@@ -240,15 +246,14 @@ export const addTransaction = asyncHandler(async (req, res) => {
     await account.save();
   }
 
-  res
-    .status(201)
-    .json(
-      new ApiResponse(
-        201,
-        tx,
-        type === 'UDHAR' ? 'Udhar entry added' : 'Jama entry recorded'
-      )
-    );
+  const message =
+    type === 'UDHAR'
+      ? 'Udhar entry added'
+      : type === 'JAMA'
+        ? 'Jama entry recorded'
+        : 'Cash entry recorded';
+
+  res.status(201).json(new ApiResponse(201, tx, message));
 });
 
 export const deleteTransaction = asyncHandler(async (req, res) => {
@@ -299,5 +304,97 @@ export const deleteAccount = asyncHandler(async (req, res) => {
 
   await account.destroy();
   res.status(200).json(new ApiResponse(200, null, 'Account deleted'));
+});
+
+export const getAccountCombinedBill = asyncHandler(async (req, res) => {
+  const account = await Account.findByPk(req.params.id, {
+    attributes: ['id', 'name', 'phone', 'address'],
+  });
+  if (!account) {
+    throw new ApiError(404, 'Account not found');
+  }
+
+  const startDate = String(req.query.startDate || '').trim();
+  const endDate = String(req.query.endDate || '').trim();
+  const paymentType = String(req.query.paymentType || '').trim().toUpperCase();
+
+  const where = { accountId: account.id };
+  if (startDate && endDate) {
+    where.saleDate = { [Op.between]: [startDate, endDate] };
+  } else if (startDate) {
+    where.saleDate = { [Op.gte]: startDate };
+  } else if (endDate) {
+    where.saleDate = { [Op.lte]: endDate };
+  }
+
+  if (paymentType === 'CASH' || paymentType === 'UDHAR' || paymentType === 'JAMA') {
+    where.paymentType = paymentType;
+  }
+
+  const sales = await Sale.findAll({
+    where,
+    include: [{ model: SaleItem, as: 'items' }],
+    order: [
+      ['saleDate', 'ASC'],
+      ['invoiceNumber', 'ASC'],
+      ['id', 'ASC'],
+      [{ model: SaleItem, as: 'items' }, 'sortOrder', 'ASC'],
+      [{ model: SaleItem, as: 'items' }, 'id', 'ASC'],
+    ],
+  });
+
+  const items = [];
+  const summary = {
+    totalBills: 0,
+    totalItems: 0,
+    totalAmount: 0,
+    cashAmount: 0,
+    udharAmount: 0,
+    jamaAmount: 0,
+  };
+
+  for (const sale of sales) {
+    const plainSale = sale.get({ plain: true });
+    const saleAmt = Number(plainSale.totalAmount) || 0;
+    summary.totalBills += 1;
+    summary.totalAmount += saleAmt;
+
+    if (plainSale.paymentType === 'UDHAR') {
+      summary.udharAmount += saleAmt;
+    } else if (plainSale.paymentType === 'JAMA') {
+      summary.jamaAmount += saleAmt;
+    } else {
+      summary.cashAmount += saleAmt;
+    }
+
+    for (const item of plainSale.items || []) {
+      summary.totalItems += 1;
+      items.push({
+        ...item,
+        saleId: plainSale.id,
+        invoiceNumber: plainSale.invoiceNumber,
+        saleDate: plainSale.saleDate,
+        paymentType: plainSale.paymentType,
+      });
+    }
+  }
+
+  summary.totalAmount = Number(summary.totalAmount.toFixed(2));
+  summary.cashAmount = Number(summary.cashAmount.toFixed(2));
+  summary.udharAmount = Number(summary.udharAmount.toFixed(2));
+  summary.jamaAmount = Number(summary.jamaAmount.toFixed(2));
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        account: account.get({ plain: true }),
+        summary,
+        sales,
+        items,
+      },
+      'Combined bill fetched'
+    )
+  );
 });
 

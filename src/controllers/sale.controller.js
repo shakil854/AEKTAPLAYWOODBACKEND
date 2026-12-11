@@ -266,7 +266,7 @@ export const createSale = asyncHandler(async (req, res) => {
     }
 
     let accountTransactionId = null;
-    if (linkedAccount && (paymentType === 'UDHAR' || paymentType === 'JAMA') && totalAmount > 0) {
+    if (linkedAccount && ['CASH', 'UDHAR', 'JAMA'].includes(paymentType) && totalAmount > 0) {
       const tx = await AccountTransaction.create(
         {
           accountId: linkedAccount.id,
@@ -402,7 +402,8 @@ export const updateSale = asyncHandler(async (req, res) => {
 
     const oldAccountId = sale.accountId;
     let accountTransactionId = sale.accountTransactionId || null;
-    const wantsTx = linkedAccount && (paymentType === 'UDHAR' || paymentType === 'JAMA') && totalAmount > 0;
+    const wantsTx =
+      linkedAccount && ['CASH', 'UDHAR', 'JAMA'].includes(paymentType) && totalAmount > 0;
     const txNote = `Bill #${String(invoiceNumber).padStart(4, '0')}${notes ? ` - ${notes}` : ''}`;
 
     if (wantsTx) {
