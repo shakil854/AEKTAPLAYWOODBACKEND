@@ -1,6 +1,6 @@
 import db from '../models/index.js';
 
-const { CategoryStock, CategorySize } = db;
+const { CategoryStock, CategorySize, ItemCategory, CategoryVariant } = db;
 
 /**
  * Adjusts CategoryStock quantities for a list of sale or purchase order items.
@@ -17,12 +17,39 @@ export async function adjustStockForItems(items, direction, transaction) {
     const qty = Number(item.quantity) || 0;
     if (qty <= 0) continue;
 
-    const sizeId = item.sizeId ? Number(item.sizeId) : null;
+    let sizeId = item.sizeId ? Number(item.sizeId) : null;
     const delta = Number((qty * direction).toFixed(2));
 
-    if (direction > 0 && sizeId) {
+    const [catExists, varExists] = await Promise.all([
+      ItemCategory.findByPk(categoryId, { paranoid: false, transaction }),
+      CategoryVariant.findByPk(variantId, { paranoid: false, transaction }),
+    ]);
+    if (!catExists || !varExists) continue;
+
+    if (sizeId) {
       const customSize = await CategorySize.findByPk(sizeId, { paranoid: false, transaction });
-      if (customSize?.deletedAt) {
+      if (!customSize) {
+        if (direction < 0) {
+          // Size was already hard-deleted (e.g. sold custom door); nothing left to subtract
+          continue;
+        }
+        if (item.sizeLabel) {
+          const recreated = await CategorySize.create(
+            {
+              categoryId,
+              label: String(item.sizeLabel).trim().slice(0, 60),
+              lengthFt: Number(item.lengthVal) || 0,
+              widthFt: Number(item.widthVal) || 0,
+              sqFt: Number(item.sqFt) || 0,
+              isCustomOrderSize: true,
+            },
+            { transaction }
+          );
+          sizeId = recreated.id;
+        } else {
+          sizeId = null;
+        }
+      } else if (direction > 0 && customSize.deletedAt) {
         await customSize.restore({ transaction });
       }
     }
