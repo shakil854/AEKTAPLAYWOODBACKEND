@@ -1,5 +1,10 @@
 import { Router } from 'express';
 import {
+  listVendors,
+  createVendor,
+  updateVendor,
+  deleteVendor,
+  getVendorSummary,
   getNextOrderNumber,
   listPurchaseOrders,
   getPurchaseOrderById,
@@ -13,6 +18,9 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get('/vendor-summary', getVendorSummary);
+router.route('/vendors').get(listVendors).post(createVendor);
+router.route('/vendors/:vendorId').patch(updateVendor).delete(deleteVendor);
 router.get('/next-number', getNextOrderNumber);
 router.route('/').get(listPurchaseOrders).post(createPurchaseOrder);
 router.post('/:id/complete', completePurchaseOrder);

@@ -19,6 +19,10 @@ const PurchaseOrder = sequelize.define(
       allowNull: false,
       defaultValue: DataTypes.NOW,
     },
+    vendorId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
     vendorName: {
       type: DataTypes.STRING(120),
       allowNull: false,

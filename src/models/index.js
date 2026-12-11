@@ -15,6 +15,7 @@ import SaleItem from './saleItem.model.js';
 import CategoryStock from './categoryStock.model.js';
 import PurchaseOrder from './purchaseOrder.model.js';
 import PurchaseOrderItem from './purchaseOrderItem.model.js';
+import Vendor from './vendor.model.js';
 
 Account.hasMany(AccountTransaction, {
   foreignKey: 'accountId',
@@ -137,6 +138,17 @@ PurchaseOrderItem.belongsTo(PurchaseOrder, {
   as: 'order',
 });
 
+Vendor.hasMany(PurchaseOrder, {
+  foreignKey: 'vendorId',
+  as: 'orders',
+  onDelete: 'SET NULL',
+});
+
+PurchaseOrder.belongsTo(Vendor, {
+  foreignKey: 'vendorId',
+  as: 'vendor',
+});
+
 const db = {
   sequelize,
   Account,
@@ -155,6 +167,7 @@ const db = {
   CategoryStock,
   PurchaseOrder,
   PurchaseOrderItem,
+  Vendor,
 };
 
 export default db;

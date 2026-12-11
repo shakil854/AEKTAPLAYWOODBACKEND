@@ -5,7 +5,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { adjustStockForItems } from '../utils/stockHelper.js';
 
-const { sequelize, PurchaseOrder, PurchaseOrderItem } = db;
+const { sequelize, PurchaseOrder, PurchaseOrderItem, Vendor } = db;
 
 function toPositiveOrNull(val) {
   if (val === null || val === undefined || val === '') return null;
@@ -62,6 +62,153 @@ function parseOrderItem(raw, index) {
     sortOrder: index,
   };
 }
+
+export const listVendors = asyncHandler(async (_req, res) => {
+  const vendors = await Vendor.findAll({
+    order: [
+      ['name', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+  res.status(200).json(new ApiResponse(200, vendors, 'Vendors fetched'));
+});
+
+export const createVendor = asyncHandler(async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) {
+    throw new ApiError(400, 'Vendor name is required');
+  }
+  const phone = String(req.body.phone || '').trim() || null;
+  const address = String(req.body.address || '').trim() || null;
+  const notes = String(req.body.notes || '').trim() || null;
+
+  const vendor = await Vendor.create({ name, phone, address, notes });
+  res.status(201).json(new ApiResponse(201, vendor, 'Vendor saved'));
+});
+
+export const updateVendor = asyncHandler(async (req, res) => {
+  const vendor = await Vendor.findByPk(req.params.vendorId);
+  if (!vendor) {
+    throw new ApiError(404, 'Vendor not found');
+  }
+
+  if (req.body.name !== undefined) {
+    const name = String(req.body.name || '').trim();
+    if (!name) throw new ApiError(400, 'Vendor name is required');
+    vendor.name = name;
+  }
+  if (req.body.phone !== undefined) vendor.phone = String(req.body.phone || '').trim() || null;
+  if (req.body.address !== undefined) vendor.address = String(req.body.address || '').trim() || null;
+  if (req.body.notes !== undefined) vendor.notes = String(req.body.notes || '').trim() || null;
+
+  await vendor.save();
+  res.status(200).json(new ApiResponse(200, vendor, 'Vendor updated'));
+});
+
+export const deleteVendor = asyncHandler(async (req, res) => {
+  const vendor = await Vendor.findByPk(req.params.vendorId);
+  if (!vendor) {
+    throw new ApiError(404, 'Vendor not found');
+  }
+  await vendor.destroy();
+  res.status(200).json(new ApiResponse(200, null, 'Vendor deleted'));
+});
+
+export const getVendorSummary = asyncHandler(async (req, res) => {
+  const startDate = String(req.query.startDate || '').trim();
+  const endDate = String(req.query.endDate || '').trim();
+  const status = String(req.query.status || '').trim().toUpperCase();
+
+  const where = {};
+  if (startDate && endDate) {
+    where.orderDate = { [Op.between]: [startDate, endDate] };
+  } else if (startDate) {
+    where.orderDate = { [Op.gte]: startDate };
+  } else if (endDate) {
+    where.orderDate = { [Op.lte]: endDate };
+  }
+
+  if (status === 'PENDING' || status === 'COMPLETED') {
+    where.status = status;
+  }
+
+  const orders = await PurchaseOrder.findAll({
+    where,
+    include: [{ model: PurchaseOrderItem, as: 'items' }],
+    order: [
+      ['orderDate', 'DESC'],
+      ['orderNumber', 'DESC'],
+    ],
+  });
+
+  const vendorMap = new Map();
+
+  for (const order of orders) {
+    const plain = order.get({ plain: true });
+    const name = String(plain.vendorName || '').trim() || 'Unknown Vendor';
+    const key = plain.vendorId ? `id:${plain.vendorId}` : `name:${name.toLowerCase()}`;
+
+    if (!vendorMap.has(key)) {
+      vendorMap.set(key, {
+        key,
+        vendorId: plain.vendorId || null,
+        vendorName: name,
+        vendorPhone: plain.vendorPhone || '',
+        vendorAddress: plain.vendorAddress || '',
+        totalOrders: 0,
+        completedOrders: 0,
+        pendingOrders: 0,
+        totalQty: 0,
+        itemsMap: new Map(),
+      });
+    }
+
+    const entry = vendorMap.get(key);
+    if (!entry.vendorPhone && plain.vendorPhone) entry.vendorPhone = plain.vendorPhone;
+    if (!entry.vendorAddress && plain.vendorAddress) entry.vendorAddress = plain.vendorAddress;
+
+    entry.totalOrders += 1;
+    if (plain.status === 'COMPLETED') {
+      entry.completedOrders += 1;
+    } else {
+      entry.pendingOrders += 1;
+    }
+
+    for (const item of plain.items || []) {
+      const qty = Number(item.quantity) || 0;
+      entry.totalQty = Number((entry.totalQty + qty).toFixed(2));
+      const itemKey = `${item.itemName}__${item.sizeLabel || ''}`;
+      if (!entry.itemsMap.has(itemKey)) {
+        entry.itemsMap.set(itemKey, {
+          itemName: item.itemName,
+          sizeLabel: item.sizeLabel || null,
+          quantity: 0,
+        });
+      }
+      const agg = entry.itemsMap.get(itemKey);
+      agg.quantity = Number((agg.quantity + qty).toFixed(2));
+    }
+  }
+
+  const vendors = Array.from(vendorMap.values())
+    .map(({ itemsMap, ...rest }) => ({
+      ...rest,
+      items: Array.from(itemsMap.values()).sort((a, b) => b.quantity - a.quantity),
+    }))
+    .sort((a, b) => b.totalQty - a.totalQty);
+
+  const summary = vendors.reduce(
+    (acc, v) => {
+      acc.totalVendors += 1;
+      acc.totalOrders += v.totalOrders;
+      acc.totalQty = Number((acc.totalQty + v.totalQty).toFixed(2));
+      return acc;
+    },
+    { totalVendors: 0, totalOrders: 0, totalQty: 0 }
+  );
+
+  res.status(200).json(new ApiResponse(200, { summary, vendors }, 'Vendor summary fetched'));
+});
 
 export const getNextOrderNumber = asyncHandler(async (_req, res) => {
   const maxOrder = await PurchaseOrder.max('orderNumber', { paranoid: false });
@@ -123,18 +270,41 @@ export const createPurchaseOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Please add at least one item to the order');
   }
 
-  const vendorName = String(req.body.vendorName || '').trim();
-  if (!vendorName) {
-    throw new ApiError(400, 'Vendor name is required');
-  }
-
+  const vendorId = req.body.vendorId ? Number(req.body.vendorId) : null;
+  const createVendor = Boolean(req.body.createVendor) && !vendorId;
   const parsedItems = rawItems.map((item, idx) => parseOrderItem(item, idx));
   const orderDate = req.body.orderDate || new Date().toISOString().slice(0, 10);
-  const vendorPhone = String(req.body.vendorPhone || '').trim() || null;
-  const vendorAddress = String(req.body.vendorAddress || '').trim() || null;
   const notes = String(req.body.notes || '').trim() || null;
 
   const createdOrder = await sequelize.transaction(async (transaction) => {
+    let linkedVendor = null;
+    if (vendorId) {
+      linkedVendor = await Vendor.findByPk(vendorId, { transaction });
+      if (!linkedVendor) {
+        throw new ApiError(404, 'Selected vendor not found');
+      }
+    }
+
+    const vendorName = String(req.body.vendorName || '').trim() || linkedVendor?.name || '';
+    if (!vendorName) {
+      throw new ApiError(400, 'Vendor name is required');
+    }
+
+    const vendorPhone = String(req.body.vendorPhone || '').trim() || linkedVendor?.phone || null;
+    const vendorAddress =
+      String(req.body.vendorAddress || '').trim() || linkedVendor?.address || null;
+
+    if (!linkedVendor && createVendor) {
+      linkedVendor = await Vendor.create(
+        {
+          name: vendorName,
+          phone: vendorPhone,
+          address: vendorAddress,
+        },
+        { transaction }
+      );
+    }
+
     let orderNumber = req.body.orderNumber ? Number(req.body.orderNumber) : null;
     if (orderNumber !== null) {
       if (!Number.isInteger(orderNumber) || orderNumber <= 0) {
@@ -157,6 +327,7 @@ export const createPurchaseOrder = asyncHandler(async (req, res) => {
       {
         orderNumber,
         orderDate,
+        vendorId: linkedVendor ? linkedVendor.id : null,
         vendorName,
         vendorPhone,
         vendorAddress,
