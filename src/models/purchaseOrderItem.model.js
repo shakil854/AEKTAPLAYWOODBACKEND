@@ -63,6 +63,10 @@ const PurchaseOrderItem = sequelize.define(
       allowNull: false,
       defaultValue: 1,
     },
+    doorSpec: {
+      type: DataTypes.JSON,
+      allowNull: true,
+    },
     sortOrder: {
       type: DataTypes.INTEGER,
       allowNull: false,

@@ -5,7 +5,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { adjustStockForItems } from '../utils/stockHelper.js';
 
-const { sequelize, PurchaseOrder, PurchaseOrderItem, Vendor } = db;
+const { sequelize, PurchaseOrder, PurchaseOrderItem, Vendor, CategorySize } = db;
 
 function toPositiveOrNull(val) {
   if (val === null || val === undefined || val === '') return null;
@@ -59,6 +59,7 @@ function parseOrderItem(raw, index) {
     feetPerPiece,
     rateUnit,
     quantity: Number(quantity.toFixed(2)),
+    doorSpec: raw.doorSpec && typeof raw.doorSpec === 'object' ? raw.doorSpec : null,
     sortOrder: index,
   };
 }
@@ -371,7 +372,38 @@ export const completePurchaseOrder = asyncHandler(async (req, res) => {
   }
 
   await sequelize.transaction(async (transaction) => {
-    await adjustStockForItems(order.items || [], 1, transaction);
+    const items = order.items || [];
+    for (const item of items) {
+      if (item.categoryId && item.variantId && !item.sizeId && item.sizeLabel) {
+        const cleanLabel = String(item.sizeLabel).trim().slice(0, 60);
+        if (cleanLabel) {
+          let existingSize = await CategorySize.findOne({
+            where: { categoryId: item.categoryId, label: cleanLabel },
+            transaction,
+          });
+          if (!existingSize) {
+            const len = Number(item.lengthVal) || 0;
+            const wid = Number(item.widthVal) || 0;
+            const sq = Number(item.sqFt) || (len > 0 && wid > 0 ? Number(((len * wid) / 144).toFixed(2)) : 0);
+            existingSize = await CategorySize.create(
+              {
+                categoryId: item.categoryId,
+                label: cleanLabel,
+                lengthFt: len,
+                widthFt: wid,
+                sqFt: sq,
+                isCustomOrderSize: true,
+              },
+              { transaction }
+            );
+          }
+          item.sizeId = existingSize.id;
+          await item.save({ transaction });
+        }
+      }
+    }
+
+    await adjustStockForItems(items, 1, transaction);
     await order.update(
       {
         status: 'COMPLETED',

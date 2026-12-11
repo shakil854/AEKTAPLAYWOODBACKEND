@@ -1,6 +1,6 @@
 import db from '../models/index.js';
 
-const { CategoryStock } = db;
+const { CategoryStock, CategorySize } = db;
 
 /**
  * Adjusts CategoryStock quantities for a list of sale or purchase order items.
@@ -31,6 +31,14 @@ export async function adjustStockForItems(items, direction, transaction) {
 
     if (existing) {
       const nextQty = Number((Number(existing.quantity || 0) + delta).toFixed(2));
+      if (direction < 0 && nextQty <= 0 && sizeId) {
+        const customSize = await CategorySize.findByPk(sizeId, { transaction });
+        if (customSize?.isCustomOrderSize) {
+          await existing.destroy({ transaction });
+          await customSize.destroy({ transaction });
+          continue;
+        }
+      }
       await existing.update({ quantity: nextQty }, { transaction });
     } else {
       await CategoryStock.create(
