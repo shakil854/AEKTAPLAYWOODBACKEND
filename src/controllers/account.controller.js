@@ -277,6 +277,7 @@ export const addTransaction = asyncHandler(async (req, res) => {
 
   if (type === 'UDHAR' && req.body.dueDate !== undefined) {
     account.dueDate = parseDueDate(req.body.dueDate);
+    account.dueNotifiedAt = null;
     await account.save();
   }
 
@@ -317,7 +318,10 @@ export const updateAccount = asyncHandler(async (req, res) => {
   if (req.body.phone !== undefined) account.phone = (req.body.phone || '').trim() || null;
   if (req.body.address !== undefined) account.address = (req.body.address || '').trim() || null;
   if (req.body.notes !== undefined) account.notes = (req.body.notes || '').trim() || null;
-  if (req.body.dueDate !== undefined) account.dueDate = parseDueDate(req.body.dueDate);
+  if (req.body.dueDate !== undefined) {
+    account.dueDate = parseDueDate(req.body.dueDate);
+    account.dueNotifiedAt = null;
+  }
 
   await account.save();
 

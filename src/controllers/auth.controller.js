@@ -8,7 +8,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendOtpEmail } from '../utils/mailer.js';
 
-const { User, OtpCode } = db;
+const { User, OtpCode, DeviceToken } = db;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_EXPIRY_MINUTES = 10;
@@ -499,4 +499,30 @@ export const changePassword = asyncHandler(async (req, res) => {
   await user.save();
 
   res.status(200).json(new ApiResponse(200, null, 'Password changed successfully.'));
+});
+
+export const saveFcmToken = asyncHandler(async (req, res) => {
+  const token = String(req.body.token || '').trim();
+  const platform = String(req.body.platform || 'android').trim().slice(0, 30) || 'android';
+
+  if (!token) {
+    throw new ApiError(400, 'FCM token is required');
+  }
+
+  await DeviceToken.upsert({
+    userId: req.user.id,
+    token,
+    platform,
+    lastUsedAt: new Date(),
+  });
+
+  res.status(200).json(new ApiResponse(200, null, 'Push notification token saved'));
+});
+
+export const removeFcmToken = asyncHandler(async (req, res) => {
+  const token = String(req.body?.token || '').trim();
+  if (token) {
+    await DeviceToken.destroy({ where: { userId: req.user.id, token } });
+  }
+  res.status(200).json(new ApiResponse(200, null, 'Push notification token removed'));
 });

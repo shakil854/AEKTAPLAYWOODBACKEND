@@ -2,6 +2,7 @@ import sequelize from '../config/database.js';
 import Account from './account.model.js';
 import AccountTransaction from './accountTransaction.model.js';
 import User from './user.model.js';
+import DeviceToken from './deviceToken.model.js';
 import OtpCode from './otpCode.model.js';
 import PlyThickness from './plyThickness.model.js';
 import PlySize from './plySize.model.js';
@@ -149,11 +150,23 @@ PurchaseOrder.belongsTo(Vendor, {
   as: 'vendor',
 });
 
+User.hasMany(DeviceToken, {
+  foreignKey: 'userId',
+  as: 'deviceTokens',
+  onDelete: 'CASCADE',
+});
+
+DeviceToken.belongsTo(User, {
+  foreignKey: 'userId',
+  as: 'user',
+});
+
 const db = {
   sequelize,
   Account,
   AccountTransaction,
   User,
+  DeviceToken,
   OtpCode,
   PlyThickness,
   PlySize,

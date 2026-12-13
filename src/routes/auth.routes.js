@@ -11,6 +11,8 @@ import {
   createUserByAdmin,
   updateUserRole,
   updateUserStatus,
+  saveFcmToken,
+  removeFcmToken,
 } from '../controllers/auth.controller.js';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 
@@ -22,6 +24,8 @@ router.post('/verify-otp', verifyOtp);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 router.post('/change-password', authenticate, changePassword);
+router.post('/fcm-token', authenticate, saveFcmToken);
+router.delete('/fcm-token', authenticate, removeFcmToken);
 router.get('/me', authenticate, getCurrentUser);
 router
   .route('/users')

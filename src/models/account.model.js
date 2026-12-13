@@ -32,6 +32,10 @@ const Account = sequelize.define(
       type: DataTypes.DATE,
       allowNull: true,
     },
+    dueNotifiedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     tableName: 'accounts',
