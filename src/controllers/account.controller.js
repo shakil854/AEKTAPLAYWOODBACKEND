@@ -31,20 +31,63 @@ function computeTotals(transactions = []) {
   };
 }
 
+function parseDueDate(value) {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new ApiError(400, 'Invalid due date / time');
+  }
+  return parsed;
+}
+
+function computeOverdueStatus(dueDateValue, balance) {
+  if (!dueDateValue) {
+    return { dueDate: null, isOverdue: false, daysOverdue: 0, overdueMinutes: 0, overdueLabel: '' };
+  }
+
+  const parsed = new Date(dueDateValue);
+  if (Number.isNaN(parsed.getTime())) {
+    return { dueDate: null, isOverdue: false, daysOverdue: 0, overdueMinutes: 0, overdueLabel: '' };
+  }
+
+  const dueDate = parsed.toISOString();
+  if (balance <= 0) {
+    return { dueDate, isOverdue: false, daysOverdue: 0, overdueMinutes: 0, overdueLabel: '' };
+  }
+
+  const diffMs = Date.now() - parsed.getTime();
+  if (diffMs < 0) {
+    return { dueDate, isOverdue: false, daysOverdue: 0, overdueMinutes: 0, overdueLabel: '' };
+  }
+
+  const overdueMinutes = Math.max(1, Math.floor(diffMs / 60000));
+  const daysOverdue = Math.floor(diffMs / 86400000);
+  const hours = Math.floor(overdueMinutes / 60);
+  const mins = overdueMinutes % 60;
+
+  let overdueLabel = `${mins}m`;
+  if (daysOverdue >= 1) {
+    const remHours = hours % 24;
+    overdueLabel = remHours > 0 ? `${daysOverdue}d ${remHours}h` : `${daysOverdue}d`;
+  } else if (hours >= 1) {
+    overdueLabel = mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  }
+
+  return {
+    dueDate,
+    isOverdue: true,
+    daysOverdue,
+    overdueMinutes,
+    overdueLabel,
+  };
+}
+
 function formatAccountWithSummary(account) {
   const plain = account.get({ plain: true });
   const transactions = plain.transactions || [];
   const totals = computeTotals(transactions);
   const lastTx = transactions[0] || null;
-  const today = new Date().toISOString().slice(0, 10);
-  const dueDate = plain.dueDate || null;
-  const isOverdue = Boolean(dueDate && totals.balance > 0 && dueDate < today);
-  let daysOverdue = 0;
-
-  if (isOverdue) {
-    const diffMs = new Date(today).getTime() - new Date(dueDate).getTime();
-    daysOverdue = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-  }
+  const overdue = computeOverdueStatus(plain.dueDate, totals.balance);
 
   return {
     id: plain.id,
@@ -52,9 +95,7 @@ function formatAccountWithSummary(account) {
     phone: plain.phone || '',
     address: plain.address || '',
     notes: plain.notes || '',
-    dueDate,
-    isOverdue,
-    daysOverdue,
+    ...overdue,
     createdAt: plain.createdAt,
     updatedAt: plain.updatedAt,
     ...totals,
@@ -97,7 +138,7 @@ export const listAccounts = asyncHandler(async (req, res) => {
       return a.isOverdue ? -1 : 1;
     }
     if (a.isOverdue && b.isOverdue) {
-      return b.daysOverdue - a.daysOverdue;
+      return b.overdueMinutes - a.overdueMinutes;
     }
     return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
   });
@@ -144,21 +185,14 @@ export const getAccountById = asyncHandler(async (req, res) => {
 
   const plain = account.get({ plain: true });
   const totals = computeTotals(plain.transactions);
-  const today = new Date().toISOString().slice(0, 10);
-  const dueDate = plain.dueDate || null;
-  const isOverdue = Boolean(dueDate && totals.balance > 0 && dueDate < today);
-  const daysOverdue = isOverdue
-    ? Math.max(1, Math.floor((new Date(today).getTime() - new Date(dueDate).getTime()) / 86400000))
-    : 0;
+  const overdue = computeOverdueStatus(plain.dueDate, totals.balance);
 
   res.status(200).json(
     new ApiResponse(
       200,
       {
         ...plain,
-        dueDate,
-        isOverdue,
-        daysOverdue,
+        ...overdue,
         ...totals,
       },
       'Account details fetched'
@@ -171,7 +205,7 @@ export const createAccount = asyncHandler(async (req, res) => {
   const phone = (req.body.phone || '').trim() || null;
   const address = (req.body.address || '').trim() || null;
   const notes = (req.body.notes || '').trim() || null;
-  const dueDate = req.body.dueDate || null;
+  const dueDate = parseDueDate(req.body.dueDate);
   const openingUdhar = Number(req.body.openingUdhar || 0);
   const openingNote = (req.body.openingNote || '').trim() || 'Opening Udhar';
 
@@ -242,7 +276,7 @@ export const addTransaction = asyncHandler(async (req, res) => {
   });
 
   if (type === 'UDHAR' && req.body.dueDate !== undefined) {
-    account.dueDate = req.body.dueDate || null;
+    account.dueDate = parseDueDate(req.body.dueDate);
     await account.save();
   }
 
@@ -283,7 +317,7 @@ export const updateAccount = asyncHandler(async (req, res) => {
   if (req.body.phone !== undefined) account.phone = (req.body.phone || '').trim() || null;
   if (req.body.address !== undefined) account.address = (req.body.address || '').trim() || null;
   if (req.body.notes !== undefined) account.notes = (req.body.notes || '').trim() || null;
-  if (req.body.dueDate !== undefined) account.dueDate = req.body.dueDate || null;
+  if (req.body.dueDate !== undefined) account.dueDate = parseDueDate(req.body.dueDate);
 
   await account.save();
 
