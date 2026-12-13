@@ -39,16 +39,12 @@ export async function checkAndSendDueNotifications() {
     if (!messaging) return;
 
     const now = new Date();
-    const dueAccounts = await Account.findAll({
+    const candidateAccounts = await Account.findAll({
       where: {
         dueDate: {
           [Op.ne]: null,
           [Op.lte]: now,
         },
-        [Op.or]: [
-          { dueNotifiedAt: null },
-          { dueNotifiedAt: { [Op.lt]: db.sequelize.col('dueDate') } },
-        ],
       },
       include: [
         {
@@ -58,6 +54,11 @@ export async function checkAndSendDueNotifications() {
           separate: true,
         },
       ],
+    });
+
+    const dueAccounts = candidateAccounts.filter((acc) => {
+      if (!acc.dueNotifiedAt) return true;
+      return new Date(acc.dueNotifiedAt).getTime() < new Date(acc.dueDate).getTime();
     });
 
     if (!dueAccounts.length) return;
@@ -74,6 +75,10 @@ export async function checkAndSendDueNotifications() {
     });
 
     const tokens = deviceRows.map((d) => d.token).filter(Boolean);
+    if (!tokens.length) {
+      console.warn('[DueNotifier] Due accounts found, but no active device tokens registered yet.');
+      return;
+    }
 
     for (const account of dueAccounts) {
       const balance = computeBalance(account.transactions || []);
@@ -81,10 +86,6 @@ export async function checkAndSendDueNotifications() {
       if (balance <= 0) {
         account.dueNotifiedAt = now;
         await account.save();
-        continue;
-      }
-
-      if (!tokens.length) {
         continue;
       }
 
@@ -104,7 +105,9 @@ export async function checkAndSendDueNotifications() {
       if (sent > 0) {
         account.dueNotifiedAt = now;
         await account.save();
-        console.log(`[DueNotifier] Sent due alert for account #${account.id} (${account.name}) to ${sent} device(s).`);
+        console.log(
+          `[DueNotifier] Sent due alert for account #${account.id} (${account.name}) to ${sent} device(s).`
+        );
       }
     }
   } catch (error) {
@@ -141,4 +144,3 @@ export function stopDueNotificationScheduler() {
     intervalHandle = null;
   }
 }
-
