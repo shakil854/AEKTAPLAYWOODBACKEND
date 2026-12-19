@@ -12,19 +12,32 @@ import {
   completePurchaseOrder,
   deletePurchaseOrder,
 } from '../controllers/purchaseOrder.controller.js';
-import { authenticate } from '../middlewares/auth.middleware.js';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.use(authenticate);
+router.use(requirePermission('orders'));
 
 router.get('/vendor-summary', getVendorSummary);
-router.route('/vendors').get(listVendors).post(createVendor);
-router.route('/vendors/:vendorId').patch(updateVendor).delete(deleteVendor);
+router
+  .route('/vendors')
+  .get(listVendors)
+  .post(requirePermission('orders.add'), createVendor);
+router
+  .route('/vendors/:vendorId')
+  .patch(requirePermission('orders.edit'), updateVendor)
+  .delete(requirePermission('orders.delete'), deleteVendor);
 router.get('/next-number', getNextOrderNumber);
-router.route('/').get(listPurchaseOrders).post(createPurchaseOrder);
-router.post('/:id/complete', completePurchaseOrder);
-router.route('/:id').get(getPurchaseOrderById).delete(deletePurchaseOrder);
+router
+  .route('/')
+  .get(listPurchaseOrders)
+  .post(requirePermission('orders.add'), createPurchaseOrder);
+router.post('/:id/complete', requirePermission('orders.edit'), completePurchaseOrder);
+router
+  .route('/:id')
+  .get(getPurchaseOrderById)
+  .delete(requirePermission('orders.delete'), deletePurchaseOrder);
 
 export default router;
 

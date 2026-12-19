@@ -12,26 +12,33 @@ import {
   deleteSize,
   upsertStockQuantity,
 } from '../controllers/stock.controller.js';
-import { authenticate, authorize } from '../middlewares/auth.middleware.js';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.use(authenticate);
 
-router.get('/overview', getStockOverview);
-router.patch('/quantity', upsertStockQuantity);
-router.route('/categories').get(listCategories).post(createCategory);
-router.delete('/categories/:categoryId', authorize('admin'), deleteCategory);
-router.get('/categories/:categoryId/items', getCategoryItems);
+router.get('/overview', requirePermission('stock', 'sell', 'orders'), getStockOverview);
+router.patch('/quantity', requirePermission('stock.edit'), upsertStockQuantity);
+router
+  .route('/categories')
+  .get(requirePermission('stock', 'sell', 'orders'), listCategories)
+  .post(requirePermission('stock.add'), createCategory);
+router.delete('/categories/:categoryId', requirePermission('stock.delete'), deleteCategory);
+router.get(
+  '/categories/:categoryId/items',
+  requirePermission('stock', 'sell', 'orders'),
+  getCategoryItems
+);
 
-router.post('/categories/:categoryId/variants', createVariant);
+router.post('/categories/:categoryId/variants', requirePermission('stock.add'), createVariant);
 router
   .route('/categories/:categoryId/variants/:variantId')
-  .patch(updateVariant)
-  .delete(authorize('admin'), deleteVariant);
+  .patch(requirePermission('stock.edit'), updateVariant)
+  .delete(requirePermission('stock.delete'), deleteVariant);
 
-router.post('/categories/:categoryId/sizes', createSize);
-router.delete('/categories/:categoryId/sizes/:sizeId', authorize('admin'), deleteSize);
+router.post('/categories/:categoryId/sizes', requirePermission('stock.add'), createSize);
+router.delete('/categories/:categoryId/sizes/:sizeId', requirePermission('stock.delete'), deleteSize);
 
 export default router;
 

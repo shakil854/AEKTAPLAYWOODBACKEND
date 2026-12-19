@@ -33,6 +33,10 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: 'user',
     },
+    permissions: {
+      type: DataTypes.JSON,
+      allowNull: true,
+    },
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

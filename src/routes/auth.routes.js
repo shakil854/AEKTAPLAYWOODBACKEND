@@ -10,6 +10,7 @@ import {
   listUsers,
   createUserByAdmin,
   updateUserRole,
+  updateUserPermissions,
   updateUserStatus,
   saveFcmToken,
   removeFcmToken,
@@ -32,6 +33,7 @@ router
   .get(authenticate, authorize('admin'), listUsers)
   .post(authenticate, authorize('admin'), createUserByAdmin);
 router.patch('/users/:id/role', authenticate, authorize('admin'), updateUserRole);
+router.patch('/users/:id/permissions', authenticate, authorize('admin'), updateUserPermissions);
 router.patch('/users/:id/status', authenticate, authorize('admin'), updateUserStatus);
 
 export default router;

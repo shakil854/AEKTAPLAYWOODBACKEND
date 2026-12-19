@@ -7,8 +7,23 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendOtpEmail } from '../utils/mailer.js';
+import { ALL_PERMISSIONS, normalizePermissions } from '../middlewares/auth.middleware.js';
 
 const { User, OtpCode, DeviceToken } = db;
+
+function formatUserPayload(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    permissions: normalizePermissions(user.permissions, user.role),
+    isActive: user.isActive,
+    lastLoginAt: user.lastLoginAt,
+    createdAt: user.createdAt,
+  };
+}
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_EXPIRY_MINUTES = 10;
@@ -247,14 +262,7 @@ export const verifyOtp = asyncHandler(async (req, res) => {
       200,
       {
         token,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          lastLoginAt: user.lastLoginAt,
-        },
+        user: formatUserPayload(user),
       },
       'Login successful'
     )
@@ -267,11 +275,21 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
 
 export const listUsers = asyncHandler(async (_req, res) => {
   const users = await User.findAll({
-    attributes: ['id', 'name', 'email', 'phone', 'role', 'isActive', 'lastLoginAt', 'createdAt'],
+    attributes: [
+      'id',
+      'name',
+      'email',
+      'phone',
+      'role',
+      'permissions',
+      'isActive',
+      'lastLoginAt',
+      'createdAt',
+    ],
     order: [['id', 'ASC']],
   });
 
-  res.status(200).json(new ApiResponse(200, users, 'Users fetched'));
+  res.status(200).json(new ApiResponse(200, users.map(formatUserPayload), 'Users fetched'));
 });
 
 export const createUserByAdmin = asyncHandler(async (req, res) => {
@@ -280,6 +298,10 @@ export const createUserByAdmin = asyncHandler(async (req, res) => {
   const phone = String(req.body.phone || '').trim() || null;
   const password = String(req.body.password || '');
   const role = String(req.body.role || 'user').toLowerCase();
+  const permissions =
+    role === 'admin'
+      ? [...ALL_PERMISSIONS]
+      : normalizePermissions(req.body.permissions, 'user');
 
   if (!email || !EMAIL_REGEX.test(email)) {
     throw new ApiError(400, 'Please enter a valid email address.');
@@ -308,22 +330,10 @@ export const createUserByAdmin = asyncHandler(async (req, res) => {
     phone,
     passwordHash: hashPassword(password),
     role,
+    permissions,
   });
 
-  res.status(201).json(
-    new ApiResponse(
-      201,
-      {
-        id: created.id,
-        name: created.name,
-        email: created.email,
-        phone: created.phone,
-        role: created.role,
-        isActive: created.isActive,
-      },
-      'User created'
-    )
-  );
+  res.status(201).json(new ApiResponse(201, formatUserPayload(created), 'User created'));
 });
 
 export const updateUserRole = asyncHandler(async (req, res) => {
@@ -344,20 +354,29 @@ export const updateUserRole = asyncHandler(async (req, res) => {
   targetUser.role = role;
   await targetUser.save();
 
-  res.status(200).json(
-    new ApiResponse(
-      200,
-      {
-        id: targetUser.id,
-        name: targetUser.name,
-        email: targetUser.email,
-        phone: targetUser.phone,
-        role: targetUser.role,
-        isActive: targetUser.isActive,
-      },
-      'User role updated'
-    )
-  );
+  res.status(200).json(new ApiResponse(200, formatUserPayload(targetUser), 'User role updated'));
+});
+
+export const updateUserPermissions = asyncHandler(async (req, res) => {
+  if (!Array.isArray(req.body.permissions)) {
+    throw new ApiError(400, 'permissions must be an array');
+  }
+
+  const targetUser = await User.findByPk(req.params.id);
+  if (!targetUser) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (targetUser.role === 'admin') {
+    throw new ApiError(400, 'Admin users always have full permissions');
+  }
+
+  targetUser.permissions = normalizePermissions(req.body.permissions, 'user');
+  await targetUser.save();
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, formatUserPayload(targetUser), 'User permissions updated'));
 });
 
 export const updateUserStatus = asyncHandler(async (req, res) => {
@@ -381,14 +400,7 @@ export const updateUserStatus = asyncHandler(async (req, res) => {
   res.status(200).json(
     new ApiResponse(
       200,
-      {
-        id: targetUser.id,
-        name: targetUser.name,
-        email: targetUser.email,
-        phone: targetUser.phone,
-        role: targetUser.role,
-        isActive: targetUser.isActive,
-      },
+      formatUserPayload(targetUser),
       isActive ? 'User account activated' : 'User account suspended'
     )
   );

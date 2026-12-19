@@ -9,21 +9,26 @@ import {
   deleteAccount,
   getAccountCombinedBill,
 } from '../controllers/account.controller.js';
-import { authenticate, authorize } from '../middlewares/auth.middleware.js';
+import { authenticate, requirePermission } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.use(authenticate);
 
-router.route('/').get(listAccounts).post(createAccount);
+router
+  .route('/')
+  .get(requirePermission('accounts', 'sell'), listAccounts)
+  .post(requirePermission('accounts.add'), createAccount);
 router
   .route('/:id')
-  .get(getAccountById)
-  .patch(updateAccount)
-  .delete(authorize('admin'), deleteAccount);
-router.route('/:id/transactions').post(addTransaction);
-router.route('/:id/transactions/:txId').delete(authorize('admin'), deleteTransaction);
-router.get('/:id/combined-bill', getAccountCombinedBill);
+  .get(requirePermission('accounts'), getAccountById)
+  .patch(requirePermission('accounts.edit'), updateAccount)
+  .delete(requirePermission('accounts.delete'), deleteAccount);
+router.route('/:id/transactions').post(requirePermission('accounts.add'), addTransaction);
+router
+  .route('/:id/transactions/:txId')
+  .delete(requirePermission('accounts.delete'), deleteTransaction);
+router.get('/:id/combined-bill', requirePermission('accounts'), getAccountCombinedBill);
 
 export default router;
 
